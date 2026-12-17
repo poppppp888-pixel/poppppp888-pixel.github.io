@@ -11,8 +11,8 @@
      ============================================================ -->
 <!-- clue.ad 매체 소유권 확인 메타 태그 (2026-12-17 발급) -->
 <meta name="clue-site-verification" content="288e22e653a1449198766ac5">
-<!-- clue.ad 스크립트가 발급되면 아래에 추가 -->
-<!-- <script async src="발급받은 스크립트 주소"></script> -->
+<!-- clue.ad 광고 태그 (2026-12-18 발급) -->
+<script async src="https://clue.ad/tag.js" data-site="site_ZWoXPsZWgdtg" data-unit="unit_ypR2MJxkcfI" data-lang="auto" data-max="2"></script>
 
 <!-- ============================================================
      ★ Google AdSense — 광고주 계정 승인 뒤 아래 주석을 풀고 ca-pub-... 값을 채우세요.
@@ -129,7 +129,8 @@ h2{font-size:1.15rem;margin:26px 0 12px}
 .btn-ghost{color:var(--muted);background:transparent}
 .meta-line{font-size:.74rem;color:var(--muted);margin:6px 0 0;border-top:1px dashed var(--line);padding-top:6px}
 
-.ad-slot{border:1px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--muted);font-size:.82rem;background:var(--surface);margin:16px 0}
+[data-clue-slot]{margin:16px 0;text-align:center}
+[data-clue-slot]:empty{display:none;margin:0}
 
 .table-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
 table{border-collapse:collapse;width:100%;font-size:.86rem;min-width:900px}
@@ -199,12 +200,6 @@ footer.site p{margin:4px 0}
 </div>
 
 <main class="wrap" id="events">
-  <!-- 광고 슬롯 1: 애드센스 반응형 광고 단위를 넣는 자리 -->
-  <aside class="ad-slot" aria-label="광고 영역">
-    <!-- 광고 코드 삽입 위치 (AdSense 광고 단위 / clue.ad 스크립트) -->
-    광고 영역 — 광고 코드를 넣으면 여기에 표시됩니다.
-  </aside>
-
   <h2>진행 중·최근 마감 이벤트 8건</h2>
   <p class="tiny">마감일·발표일은 주최 기관 공지 기준입니다. D-day는 이 페이지를 열 때마다 자동으로 다시 계산됩니다.</p>
 
@@ -389,6 +384,9 @@ footer.site p{margin:4px 0}
   </div>
   <div class="empty" id="empty">조건에 맞는 이벤트가 없습니다. 필터를 바꾸거나 검색어를 지워 보세요.</div>
 
+  <!-- clue.ad 광고 슬롯: 카드 목록 아래·표 위. 광고가 없으면 높이를 차지하지 않습니다. -->
+  <div data-clue-slot></div>
+
   <h2 id="all-events">전체 목록 (표)</h2>
   <p class="tiny">스크립트를 실행하지 않는 크롤러·에이전트도 이 표와 아래 JSON-LD, 그리고 <a href="events.json">events.json</a>에서 같은 내용을 읽을 수 있습니다.</p>
   <div class="table-wrap">
@@ -523,11 +521,7 @@ footer.site p{margin:4px 0}
     <p class="tiny">인용할 때는 출처(이 사이트 이름과 URL)와 원문 공지 링크를 함께 표기해 주세요. 최종 조건은 항상 원문 공지가 우선합니다.</p>
   </div>
 
-  <!-- 광고 슬롯 2: 목록 아래 광고 단위 -->
-  <aside class="ad-slot" aria-label="광고 영역">
-    <!-- 광고 코드 삽입 위치 (AdSense 광고 단위 / clue.ad 스크립트) -->
-    광고 영역 — 광고 코드를 넣으면 여기에 표시됩니다.
-  </aside>
+  <!-- 광고 슬롯(선택): 애드센스 승인 뒤 반응형 광고 단위를 넣는 자리 -->
 </main>
 
 <footer class="site">
