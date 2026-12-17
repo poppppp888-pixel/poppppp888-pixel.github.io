@@ -10,8 +10,9 @@
 | 파일 | 역할 |
 |---|---|
 | `index.html` | 화면 (카드 목록 + 검색·필터 + 전체 표 + JSON-LD). **build.py가 생성** |
+| `events/<id>.html` | 이벤트별 상세 페이지 (clue 슬롯 + Event JSON-LD). **build.py가 생성**, 삭제된 이벤트 파일은 자동 정리 |
 | `events.json` | **원본 데이터**. 이벤트를 고치려면 이 파일만 수정 |
-| `build.py` | `events.json` → `index.html`, `robots.txt`, `sitemap.xml` 생성 |
+| `build.py` | `events.json` → `index.html`, `events/*.html`, `robots.txt`, `sitemap.xml` 생성 |
 | `llms.txt` | AI 에이전트용 안내(구조·필드·인용 규칙) |
 | `robots.txt` | `Allow: /` + 주요 AI 크롤러 명시 허용. **build.py가 생성** |
 | `sitemap.xml` | 도메인을 줬을 때만 생성 |

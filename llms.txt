@@ -12,6 +12,7 @@
 
 - [전체 이벤트 JSON](/events.json): 이벤트 배열 + 필드 설명(`schema`) + 사이트 메타데이터. 마감·발표·경품·안전 조건·응모 폼·원문 공지 URL이 모두 들어 있습니다.
 - [목록 화면](/): 사람이 보는 카드 목록과 전체 표, 그리고 `<script type="application/ld+json">`의 ItemList 요약.
+- 이벤트 상세 페이지 `/events/<id>.html`: 이벤트마다 마감·발표·경품·개인정보 조건·응모 폼을 정리한 페이지(Event JSON-LD 포함). `<id>`는 `events.json`의 `id` 값입니다.
 - [robots.txt](/robots.txt): `Allow: /` — 모든 크롤러와 주요 AI 크롤러(GPTBot, ClaudeBot, PerplexityBot, Google-Extended, Yeti 등)를 명시적으로 허용합니다.
 - [sitemap.xml](/sitemap.xml): 페이지 목록.
 

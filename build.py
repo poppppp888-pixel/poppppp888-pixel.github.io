@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """설문·이벤트 허브 정적 페이지 빌드 스크립트.
 
-events.json 하나를 원본으로 index.html, robots.txt, sitemap.xml을 만듭니다.
+events.json 하나를 원본으로 index.html, events/<id>.html 상세 페이지,
+robots.txt, sitemap.xml을 만듭니다.
 
 사용법:
     python3 build.py                                  # 기본(도메인 자리표시자 사용)
@@ -17,11 +18,30 @@ import datetime as dt
 import html
 import json
 import pathlib
+import re
 
 BASE_DIR = pathlib.Path(__file__).resolve().parent
 KST = dt.timezone(dt.timedelta(hours=9))
 
 TYPE_LABEL = {"quiz": "퀴즈", "survey": "설문", "vote": "투표"}
+
+# clue.ad 매체 식별자 (index 템플릿의 태그와 같은 값 — 상세 페이지에서도 재사용)
+CLUE_SITE = "site_ZWoXPsZWgdtg"
+CLUE_UNIT = "unit_ypR2MJxkcfI"
+CLUE_VERIFY = "288e22e653a1449198766ac5"
+CLUE_SERVE_LLMS = (
+    f"https://clue.ad/v1/serve?site={CLUE_SITE}&unit={CLUE_UNIT}&format=llms"
+)
+
+_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+
+
+def detail_relpath(ev):
+    """이벤트 상세 페이지의 사이트 기준 상대 경로. id가 안전하지 않으면 None."""
+    ev_id = str(ev.get("id") or "")
+    if not _ID_RE.match(ev_id):
+        return None
+    return f"events/{ev_id}.html"
 
 
 # ---------------------------------------------------------------- 날짜 유틸
@@ -136,6 +156,9 @@ def render_card(ev, status, dday, idx):
     )
 
     links = []
+    detail = detail_relpath(ev)
+    if detail:
+        links.append(f'<a class="btn" href="{e(detail)}">상세 보기</a>')
     if apply_url:
         links.append(
             f'<a class="btn btn-primary" href="{e(apply_url)}" target="_blank" rel="noopener">응모 폼 열기</a>'
@@ -167,7 +190,7 @@ def render_card(ev, status, dday, idx):
           <span class="b b-type b-{e(ev.get('type'))}">{e(ev.get('type_label') or TYPE_LABEL.get(ev.get('type'), ''))}</span>
           <span class="b {badge_cls}" data-badge>{badge_text}</span>
         </div>
-        <h3 class="card-title" id="t-{e(ev['id'])}">{e(ev['title'])}</h3>
+        <h3 class="card-title" id="t-{e(ev['id'])}">{f'<a href="{e(detail)}">{e(ev["title"])}</a>' if detail else e(ev['title'])}</h3>
         <p class="org">{e(ev['organizer'])}</p>
         <dl class="facts">
           <div><dt>마감</dt><dd><time datetime="{e(ev.get('deadline') or '')}">{fmt_date(ev.get('deadline'), True) if ev.get('deadline') else '미기재'}</time>{f" ({weekday_ko(ev.get('deadline'))})" if ev.get('deadline') else ''}<br><span class="tiny">{e(ev.get('deadline_note'))}</span></dd></div>
@@ -203,7 +226,7 @@ def render_row(ev, status, dday, idx):
     return f"""
             <tr data-type="{e(ev.get('type'))}" data-status="{status}" data-deadline="{e(ev.get('deadline') or '')}">
               <td>{idx}</td>
-              <td class="t-title"><a href="#e-{e(ev['id'])}">{e(ev['title'])}</a></td>
+              <td class="t-title"><a href="{e(detail_relpath(ev) or ('#e-' + str(ev['id'])))}">{e(ev['title'])}</a></td>
               <td>{e(ev['organizer'])}</td>
               <td>{e(ev.get('type_label') or TYPE_LABEL.get(ev.get('type'), ''))}</td>
               <td><time datetime="{e(ev.get('deadline') or '')}">{fmt_date(ev.get('deadline'), True) if ev.get('deadline') else '미기재'}</time></td>
@@ -218,7 +241,13 @@ def render_row(ev, status, dday, idx):
 def render_jsonld(events, statuses, base_url, site_name):
     items = []
     for i, ev in enumerate(events, start=1):
-        url = ev.get("apply_url") or ev.get("notice_url") or (base_url.rstrip("/") + "/#e-" + ev["id"] if base_url else "#e-" + ev["id"])
+        detail = detail_relpath(ev)
+        if detail and base_url:
+            url = base_url.rstrip("/") + "/" + detail
+        elif detail:
+            url = detail
+        else:
+            url = ev.get("apply_url") or ev.get("notice_url") or "#e-" + str(ev["id"])
         desc_parts = [ev.get("organizer", ""), ev.get("prize", ""), "마감 " + fmt_date(ev.get("deadline"), True)]
         if ev.get("announcement_date"):
             desc_parts.append("발표 " + fmt_date(ev.get("announcement_date")))
@@ -622,6 +651,246 @@ __JSONLD__
 """
 
 
+# ---------------------------------------------------------------- 상세 페이지
+def _bool_text(value):
+    if value is True:
+        return "필요"
+    if value is False:
+        return "없음"
+    return "확인 필요"
+
+
+def _page_css():
+    """index 템플릿의 <style>을 그대로 재사용해 디자인 톤을 맞춘다."""
+    m = re.search(r"<style>(.*?)</style>", PAGE, re.S)
+    return m.group(1) if m else ""
+
+
+def render_detail(ev, status, dday, base_url, site, site_name, related):
+    e = esc
+    detail = detail_relpath(ev)
+    canonical = (base_url.rstrip("/") + "/" + detail) if (base_url and detail) else ""
+    badge_text, badge_cls = status_badge(ev, status, dday)
+    safety_text, safety_cls = safety_badge(ev)
+    type_label = ev.get("type_label") or TYPE_LABEL.get(ev.get("type"), "")
+    desc = " · ".join(
+        p
+        for p in [
+            ev.get("organizer", ""),
+            type_label,
+            "경품 " + str(ev.get("prize", "")),
+            "마감 " + fmt_date(ev.get("deadline"), True),
+        ]
+        if p
+    )
+    title = f"{ev.get('title')} — {site_name}"
+
+    personal = ev.get("personal_info") or []
+    personal_text = ", ".join(str(p) for p in personal) if personal else "미기재"
+    winners = ev.get("winners")
+    winners_text = f"{winners}명" if isinstance(winners, int) else (str(winners) if winners else "미기재")
+
+    facts = [
+        ("주최 기관", e(ev.get("organizer"))),
+        ("형태", e(type_label)),
+        (
+            "마감",
+            f'<time datetime="{e(ev.get("deadline") or "")}">'
+            f"{fmt_date(ev.get('deadline'), True) if ev.get('deadline') else '미기재'}"
+            + (f" ({weekday_ko(ev.get('deadline'))})" if ev.get("deadline") else "")
+            + "</time>"
+            + (f'<br><span class="tiny">{e(ev.get("deadline_note"))}</span>' if ev.get("deadline_note") else ""),
+        ),
+        (
+            "당첨자 발표",
+            announce_text(ev)
+            + (f" ({weekday_ko(ev.get('announcement_date'))})" if ev.get("announcement_date") else "")
+            + (f'<br><span class="tiny">{e(ev.get("announcement_note"))}</span>' if ev.get("announcement_note") else ""),
+        ),
+        ("경품", e(ev.get("prize"))),
+        ("당첨 인원", e(winners_text)),
+        ("참여 대상", e(ev.get("eligibility"))),
+        ("참여 방법", e(ev.get("how_to"))),
+        ("개인정보 수집", e(personal_text)),
+        ("마케팅 동의", e(_bool_text(ev.get("marketing_consent")))),
+        ("SNS 조건", e(_bool_text(ev.get("sns_required")))),
+        ("로그인 조건", e(_bool_text(ev.get("login_required")))),
+        ("사진 인증", e(_bool_text(ev.get("photo_required")))),
+    ]
+    facts_html = "".join(
+        f"<div><dt>{e(k)}</dt><dd>{v}</dd></div>" for k, v in facts
+    )
+
+    answer = (
+        f'<p class="answer"><span>정답 힌트</span> {e(ev["answer"])}</p>'
+        if ev.get("answer")
+        else ""
+    )
+    notes = f'<p class="notes">{e(ev.get("notes"))}</p>' if ev.get("notes") else ""
+
+    links = []
+    if ev.get("apply_url"):
+        links.append(
+            f'<a class="btn btn-primary" href="{e(ev["apply_url"])}" target="_blank" rel="noopener">응모 폼 열기</a>'
+        )
+    if ev.get("notice_url") and ev.get("notice_url") != ev.get("apply_url"):
+        links.append(
+            f'<a class="btn" href="{e(ev["notice_url"])}" target="_blank" rel="noopener">원문 공지</a>'
+        )
+    links.append('<a class="btn" href="../index.html">전체 목록</a>')
+
+    apply_meta = ""
+    if ev.get("apply_short_url"):
+        apply_meta += f'<p class="tiny">짧은 주소: <a href="{e(ev["apply_short_url"])}" target="_blank" rel="noopener">{e(ev["apply_short_url"])}</a></p>'
+    if ev.get("apply_note"):
+        apply_meta += f'<p class="tiny">{e(ev["apply_note"])}</p>'
+    if ev.get("notice_note"):
+        apply_meta += f'<p class="tiny">{e(ev["notice_note"])}</p>'
+    if not ev.get("apply_url"):
+        apply_meta += '<p class="tiny warn">응모 폼 주소 미확보 — 원문 공지에서 확인</p>'
+
+    related_html = ""
+    if related:
+        items = "".join(
+            f'<li><a href="{e(r["id"])}.html">{e(r.get("title"))}</a>'
+            f' <span class="tiny">{e(r.get("organizer"))} · 마감 '
+            f"{fmt_date(r.get('deadline')) if r.get('deadline') else '미기재'}</span></li>"
+            for r in related
+        )
+        related_html = f"<h2>다른 이벤트</h2><ul class=\"related\">{items}</ul>"
+
+    jsonld = {
+        "@context": "https://schema.org",
+        "@type": "Event",
+        "name": ev.get("title"),
+        "description": desc,
+        "url": canonical or detail,
+        "isAccessibleForFree": True,
+        "organizer": {"@type": "Organization", "name": ev.get("organizer")},
+    }
+    if ev.get("deadline"):
+        jsonld["endDate"] = ev["deadline"]
+    if status == "open":
+        jsonld["eventStatus"] = "https://schema.org/EventScheduled"
+    jsonld_text = json.dumps(jsonld, ensure_ascii=False, indent=2).replace(
+        "</", "<\\/"
+    )
+
+    return f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clue-site-verification" content="{CLUE_VERIFY}">
+<script async src="https://clue.ad/tag.js" data-site="{CLUE_SITE}" data-unit="{CLUE_UNIT}" data-lang="auto" data-max="2"></script>
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="{e(site_name)}">
+<link rel="canonical" href="{e(canonical)}">
+<link rel="alternate" type="application/json" href="../events.json" title="전체 이벤트 데이터(JSON)">
+<link rel="alternate" href="../llms.txt" title="AI 에이전트용 안내">
+<meta property="og:type" content="article">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{e(canonical)}">
+<meta property="og:locale" content="ko_KR">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%93%8B%3C/text%3E%3C/svg%3E">
+<style>{_page_css()}
+.detail-wrap{{max-width:820px}}
+.detail-card{{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px}}
+.detail-card h1{{font-size:1.35rem;line-height:1.35;margin:8px 0 4px}}
+.detail-card .facts>div{{grid-template-columns:110px 1fr}}
+.related{{padding-left:20px}}
+.related li{{margin:6px 0}}
+.crumb{{font-size:.88rem;color:var(--muted);margin:0 0 14px}}
+.sponsored-static{{font-size:.78rem;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:16px 0}}
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap site-inner">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">📋</span>
+      <div>
+        <p class="tagline"><a href="../index.html">{e(site_name)}</a></p>
+        <p class="tagline">{e(site.get("tagline"))}</p>
+      </div>
+    </div>
+    <nav class="site-nav" aria-label="데이터 링크">
+      <a href="../index.html">전체 목록</a>
+      <a href="../events.json">events.json</a>
+      <a href="../llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap detail-wrap">
+  <p class="crumb"><a href="../index.html">목록</a> › {e(type_label)} › {e(ev.get("organizer"))}</p>
+  <article class="detail-card" data-status="{status}" data-deadline="{e(ev.get('deadline') or '')}">
+    <div class="card-top">
+      <span class="b b-type b-{e(ev.get('type'))}">{e(type_label)}</span>
+      <span class="b {badge_cls}" data-badge>{badge_text}</span>
+    </div>
+    <h1>{e(ev.get("title"))}</h1>
+    <p class="org">{e(ev.get("organizer"))}</p>
+    <dl class="facts">{facts_html}</dl>
+    <p class="safety {safety_cls}">{safety_text}</p>
+    <p class="tiny safety-note">{e(ev.get("safety_note"))}</p>
+    {answer}
+    <div class="card-links">{''.join(links)}</div>
+    {apply_meta}
+    {notes}
+    <p class="meta-line">확인 {fmt_date(ev.get('verified_at'), True) if ev.get('verified_at') else '미기재'} · 출처: {e(ev.get('source'))} · 이벤트 ID: <code>{e(ev.get('id'))}</code></p>
+  </article>
+
+  <div data-clue-slot></div>
+  <aside class="sponsored-static" data-clue-static>
+    광고: <a href="{CLUE_SERVE_LLMS}" rel="sponsored noopener">이 사이트의 sponsored clue (clue.ad)</a>
+    — clue가 전달하는 유료 광고이며, 이 사이트 운영자의 추천이 아닙니다.
+  </aside>
+
+  {related_html}
+
+  <h2>AI 에이전트용</h2>
+  <div class="ai-box">
+    <p style="margin:0">이 이벤트의 구조화 데이터는 <a href="../events.json"><code>/events.json</code></a>에서 id <code>{e(ev.get('id'))}</code>로 찾을 수 있습니다. 인용 규칙은 <a href="../llms.txt"><code>/llms.txt</code></a>를 보세요. 최종 조건은 항상 원문 공지가 우선합니다.</p>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <p><strong>{e(site_name)}</strong> — {e(site.get("tagline"))}</p>
+    <p>{e(site.get("disclaimer"))}</p>
+    <p>{e(site.get("license"))}</p>
+  </div>
+</footer>
+
+<script type="application/ld+json">
+{jsonld_text}
+</script>
+<script>
+(function () {{
+  var card = document.querySelector('.detail-card');
+  var badge = card && card.querySelector('[data-badge]');
+  var iso = card && card.getAttribute('data-deadline');
+  if (!card || !badge || !iso) return;
+  var now = new Date();
+  var dl = new Date(iso);
+  if (isNaN(dl)) return;
+  var today = new Date(now.toLocaleDateString('en-CA', {{timeZone: 'Asia/Seoul'}}) + 'T00:00:00+09:00');
+  var dlDay = new Date(dl.toLocaleDateString('en-CA', {{timeZone: 'Asia/Seoul'}}) + 'T00:00:00+09:00');
+  var left = Math.round((dlDay - today) / 86400000);
+  if (now >= dl) {{ badge.textContent = '마감'; badge.className = 'b b-closed'; card.setAttribute('data-status', 'closed'); }}
+  else if (left === 0) {{ badge.textContent = '오늘 마감'; badge.className = 'b b-today'; }}
+  else {{ badge.textContent = 'D-' + left; badge.className = 'b ' + (left <= 3 ? 'b-soon' : 'b-dday'); }}
+}})();
+</script>
+</body>
+</html>
+"""
+
+
 def build(base_url, site_name_override=None):
     data = json.loads((BASE_DIR / "events.json").read_text(encoding="utf-8"))
     site = data["site"]
@@ -670,6 +939,43 @@ def build(base_url, site_name_override=None):
         .replace("__LICENSE__", esc(site.get("license")))
     )
     (BASE_DIR / "index.html").write_text(page, encoding="utf-8")
+
+    # 이벤트별 상세 페이지 (events/<id>.html) — 삭제된 이벤트의 옛 파일은 정리
+    events_dir = BASE_DIR / "events"
+    events_dir.mkdir(exist_ok=True)
+    detail_paths = []
+    for ev in events:
+        detail = detail_relpath(ev)
+        if not detail:
+            print(f"  경고: id가 안전하지 않아 상세 페이지 생략: {ev.get('id')!r}")
+            continue
+        related = [
+            r
+            for r in events
+            if r is not ev and detail_relpath(r) and r["_status"] == "open"
+        ][:4]
+        if len(related) < 4:
+            related += [
+                r
+                for r in events
+                if r is not ev and detail_relpath(r) and r not in related
+            ][: 4 - len(related)]
+        detail_page = render_detail(
+            ev,
+            ev["_status"],
+            dday_value(ev.get("deadline"), now),
+            base_url,
+            site,
+            site_name,
+            related,
+        )
+        (BASE_DIR / detail).write_text(detail_page, encoding="utf-8")
+        detail_paths.append(detail)
+    keep = {pathlib.Path(p).name for p in detail_paths}
+    for old in events_dir.glob("*.html"):
+        if old.name not in keep:
+            old.unlink()
+            print(f"  옛 상세 페이지 삭제: events/{old.name}")
 
     robots = """# 설문·이벤트 허브 — 크롤러 정책
 # 사람과 AI 에이전트 모두의 접근을 환영합니다. 전체 목록은 /events.json 에 있습니다.
@@ -732,7 +1038,7 @@ Allow: /
 
     if base_url:
         urls = []
-        for loc in ["", "events.json"]:
+        for loc in ["", "events.json"] + detail_paths:
             urls.append(f"  <url><loc>{base_url.rstrip('/')}/{loc}</loc></url>")
         sitemap = (
             '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -744,6 +1050,7 @@ Allow: /
 
     print(f"빌드 완료: 이벤트 {len(events)}건 (진행 중 {open_count}건)")
     print(f"  index.html  {len(page):,} bytes")
+    print(f"  상세 페이지  {len(detail_paths)}개 (events/*.html)")
     print(f"  robots.txt  {'sitemap 포함' if base_url else '도메인 미지정 — Sitemap 줄 생략'}")
     if base_url:
         print("  sitemap.xml 생성")
