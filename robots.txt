@@ -53,4 +53,4 @@ Allow: /
 User-agent: meta-externalagent
 Allow: /
 
-Sitemap: https://poppppp888-pixel.github.io/apply/sitemap.xml
+Sitemap: https://poppppp888-pixel.github.io/sitemap.xml
