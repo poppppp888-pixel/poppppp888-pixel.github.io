@@ -149,7 +149,7 @@ IT·소프트웨어·스마트공장 기업 대상 정부 지원사업 공고를
 
 ```bash
 python3 collect_grants.py     # 기업마당 전체 + K-Startup 최근 공고 수집 → grants.json (최대 60건)
-python3 build.py --base-url https://poppppp888-pixel.github.io
+python3 build.py --base-url https://hub.limitup.co.kr
 ```
 
 - 수집원: 공공데이터포털 OpenAPI — 중소벤처기업부 기업마당 지원사업 공고 조회(15157820),
