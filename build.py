@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """설문·이벤트 허브 정적 페이지 빌드 스크립트.
 
-events.json 하나를 원본으로 index.html, events/<id>.html 상세 페이지,
+events.json을 원본으로 index.html, events/<id>.html 상세 페이지를, grants.json이 있으면
+지원사업 목록(grants.html)과 grants/<id>.html 상세 페이지를 함께,
 robots.txt, sitemap.xml을 만듭니다.
 
 사용법:
@@ -350,6 +351,7 @@ h1{font-size:1.5rem;margin:0 0 2px}
 .stat{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.85rem;color:var(--muted)}
 .stat b{color:var(--text)}
 .site-nav{margin-left:auto;display:flex;gap:14px;font-size:.9rem;flex-wrap:wrap}
+.site-nav a[aria-current=page]{font-weight:700;color:var(--text);border-bottom:2px solid var(--accent)}
 
 .controls{position:sticky;top:0;z-index:5;background:var(--bg);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 0}
 .controls-inner{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -451,7 +453,9 @@ footer.site p{margin:4px 0}
       <span class="stat">진행 중 <b data-open-count>__OPEN_COUNT__</b>건</span>
       <span class="stat">기준 __DATA_DATE__</span>
     </div>
-    <nav class="site-nav" aria-label="데이터 링크">
+    <nav class="site-nav" aria-label="카테고리">
+      <a href="index.html" aria-current="page">설문·이벤트</a>
+      <a href="grants.html">지원사업</a>
       <a href="events.json">events.json</a>
       <a href="llms.txt">llms.txt</a>
       <a href="#all-events">표로 보기</a>
@@ -517,6 +521,7 @@ __ROWS__
     <p style="margin:0">이 사이트는 AI 크롤러·에이전트의 접근을 환영합니다. 사람이 보는 화면과 같은 데이터를 기계가 바로 읽을 수 있는 형태로 함께 제공합니다.</p>
     <ul>
       <li><a href="events.json"><code>/events.json</code></a> — 전체 이벤트 구조화 데이터(제목·주최·마감·발표·경품·안전 조건·응모 폼·공지 URL)</li>
+      <li><a href="grants.html">지원사업</a> — IT·소프트웨어 기업 대상 정부 지원사업 공고(마감 임박순), 데이터는 <a href="grants.json"><code>/grants.json</code></a></li>
       <li><a href="llms.txt"><code>/llms.txt</code></a> — 사이트 구조와 인용 규칙 안내</li>
       <li><a href="robots.txt"><code>/robots.txt</code></a> — 전체 허용(<code>Allow: /</code>)</li>
       <li>이 문서의 <code>&lt;script type="application/ld+json"&gt;</code>에 목록 요약(ItemList)이 들어 있습니다.</li>
@@ -817,8 +822,9 @@ def render_detail(ev, status, dday, base_url, site, site_name, related):
         <p class="tagline">{e(site.get("tagline"))}</p>
       </div>
     </div>
-    <nav class="site-nav" aria-label="데이터 링크">
-      <a href="../index.html">전체 목록</a>
+    <nav class="site-nav" aria-label="카테고리">
+      <a href="../index.html" aria-current="page">설문·이벤트</a>
+      <a href="../grants.html">지원사업</a>
       <a href="../events.json">events.json</a>
       <a href="../llms.txt">llms.txt</a>
     </nav>
@@ -891,6 +897,474 @@ def render_detail(ev, status, dday, base_url, site, site_name, related):
 """
 
 
+# ---------------------------------------------------------------- 지원사업
+def grant_relpath(gr):
+    gid = str(gr.get("id") or "")
+    if not _ID_RE.match(gid):
+        return None
+    return f"grants/{gid}.html"
+
+
+def grant_dday(gr, now):
+    if not gr.get("deadline"):
+        return None
+    try:
+        dl = dt.date.fromisoformat(gr["deadline"])
+    except ValueError:
+        return None
+    return (dl - now.date()).days
+
+
+def grant_badge(gr, dday):
+    if dday is None:
+        return "예산 소진시까지", "b-open"
+    if dday < 0:
+        return "마감", "b-closed"
+    if dday == 0:
+        return "오늘 마감", "b-today"
+    if dday <= 3:
+        return f"D-{dday}", "b-soon"
+    return f"D-{dday}", "b-dday"
+
+
+def _site_header(site, site_name, prefix, current):
+    e = esc
+    cur_events = ' aria-current="page"' if current == "events" else ""
+    cur_grants = ' aria-current="page"' if current == "grants" else ""
+    return f"""<header class="site">
+  <div class="wrap site-inner">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">📋</span>
+      <div>
+        <p class="tagline"><a href="{prefix}index.html">{e(site_name)}</a></p>
+        <p class="tagline">{e(site.get("tagline"))}</p>
+      </div>
+    </div>
+    <nav class="site-nav" aria-label="카테고리">
+      <a href="{prefix}index.html"{cur_events}>설문·이벤트</a>
+      <a href="{prefix}grants.html"{cur_grants}>지원사업</a>
+      <a href="{prefix}grants.json">grants.json</a>
+      <a href="{prefix}llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</header>"""
+
+
+def _sponsored_block():
+    return f"""  <div data-clue-slot></div>
+  <aside class="sponsored-static" data-clue-static>
+    광고: <a href="{CLUE_SERVE_LLMS}" rel="sponsored noopener">이 사이트의 sponsored clue (clue.ad)</a>
+    — clue가 전달하는 유료 광고이며, 이 사이트 운영자의 추천이 아닙니다.
+  </aside>"""
+
+
+def _grant_facts(gr, dday):
+    e = esc
+    badge_text, _ = grant_badge(gr, dday)
+    return [
+        ("주최 기관", e(gr.get("organizer"))),
+        ("수행 기관", e(gr.get("agency"))),
+        ("분야", e(gr.get("category"))),
+        ("지역", e(gr.get("region"))),
+        ("지원 대상", e(gr.get("target"))),
+        ("신청 기간", e(gr.get("period_text") or "미기재")),
+        (
+            "마감",
+            (f'<time datetime="{e(gr["deadline"])}">{fmt_date(gr["deadline"])}</time>'
+             f" ({badge_text})") if gr.get("deadline") else "예산 소진시까지",
+        ),
+    ]
+
+
+def render_grant_card(gr, dday):
+    e = esc
+    badge_text, badge_cls = grant_badge(gr, dday)
+    detail = grant_relpath(gr)
+    facts = "".join(
+        f"<div><dt>{e(k)}</dt><dd>{v}</dd></div>"
+        for k, v in _grant_facts(gr, dday)
+        if k in ("분야", "지역", "신청 기간", "마감")
+    )
+    return f"""    <article class="card" data-category="{e(gr.get('category'))}" data-deadline="{e(gr.get('deadline') or '')}">
+      <div class="card-top">
+        <span class="b b-type">{e(gr.get('category'))}</span>
+        <span class="b {badge_cls}" data-badge>{badge_text}</span>
+      </div>
+      <h3 class="card-title"><a href="{e(detail)}">{e(gr.get('title'))}</a></h3>
+      <p class="org">{e(gr.get('organizer'))} · {e(gr.get('region'))}</p>
+      <dl class="facts">{facts}</dl>
+      <div class="card-links">
+        <a class="btn btn-primary" href="{e(detail)}">상세 보기</a>
+        {f'<a class="btn" href="{e(gr["notice_url"])}" target="_blank" rel="noopener">원문 공지</a>' if gr.get("notice_url") else ""}
+      </div>
+    </article>
+"""
+
+
+def render_grant_row(gr, dday, idx):
+    e = esc
+    badge_text, _ = grant_badge(gr, dday)
+    detail = grant_relpath(gr)
+    return f"""        <tr data-category="{e(gr.get('category'))}">
+          <td>{idx}</td>
+          <td class="t-title"><a href="{e(detail)}">{e(gr.get('title'))}</a></td>
+          <td>{e(gr.get('organizer'))}</td>
+          <td>{e(gr.get('category'))}</td>
+          <td>{e(gr.get('region'))}</td>
+          <td>{fmt_date(gr['deadline']) if gr.get('deadline') else '예산 소진시까지'}</td>
+          <td class="t-status">{badge_text}</td>
+          <td>{f'<a href="{e(gr["notice_url"])}" target="_blank" rel="noopener">원문</a>' if gr.get("notice_url") else ""}</td>
+        </tr>
+"""
+
+
+def render_grants_list(grants, gsite, base_url, site, site_name, now):
+    e = esc
+    canonical = (base_url.rstrip("/") + "/grants.html") if base_url else ""
+    title = f"지원사업 — {site_name}"
+    desc = ("IT·소프트웨어·스마트공장 기업 대상 정부 지원사업 공고를 마감 임박순으로 "
+            "정리한 목록. 기업마당·K-Startup 공식 API 기준.")
+    categories = []
+    for gr in grants:
+        c = gr.get("category")
+        if c and c not in categories:
+            categories.append(c)
+    chips = "".join(
+        f'<button class="chip" type="button" data-filter="{e(c)}" aria-pressed="false">{e(c)}</button>'
+        for c in categories
+    )
+    cards = "".join(render_grant_card(gr, grant_dday(gr, now)) for gr in grants)
+    rows = "".join(
+        render_grant_row(gr, grant_dday(gr, now), i)
+        for i, gr in enumerate(grants, start=1)
+    )
+    jsonld = {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": title,
+        "description": desc,
+        "url": canonical or "grants.html",
+        "numberOfItems": len(grants),
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": i,
+                "name": gr.get("title"),
+                "url": (base_url.rstrip("/") + "/" + grant_relpath(gr))
+                if base_url and grant_relpath(gr) else grant_relpath(gr),
+            }
+            for i, gr in enumerate(grants, start=1)
+        ],
+    }
+    jsonld_text = json.dumps(jsonld, ensure_ascii=False, indent=2).replace("</", "<\\/")
+    return f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clue-site-verification" content="{CLUE_VERIFY}">
+<script async src="https://clue.ad/tag.js" data-site="{CLUE_SITE}" data-unit="{CLUE_UNIT}" data-lang="auto" data-max="2"></script>
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="{e(site_name)}">
+<link rel="canonical" href="{e(canonical)}">
+<link rel="alternate" type="application/json" href="grants.json" title="지원사업 데이터(JSON)">
+<link rel="alternate" href="llms.txt" title="AI 에이전트용 안내">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{e(canonical)}">
+<meta property="og:locale" content="ko_KR">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%93%8B%3C/text%3E%3C/svg%3E">
+<style>{_page_css()}
+.sponsored-static{{font-size:.78rem;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:16px 0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#grants">목록으로 바로 가기</a>
+{_site_header(site, site_name, "", "grants")}
+
+<div class="controls">
+  <div class="wrap controls-inner">
+    <label class="skip" for="q">검색</label>
+    <input id="q" type="search" placeholder="기관·사업명·분야로 검색 (예: 스마트공장, 인공지능)" autocomplete="off">
+    <div class="chips" role="group" aria-label="분야 필터">
+      <button class="chip" type="button" data-filter="all" aria-pressed="true">전체</button>
+      {chips}
+    </div>
+    <span class="count" id="count" aria-live="polite">{len(grants)}건 표시</span>
+  </div>
+</div>
+
+<main class="wrap" id="grants">
+  <h2>IT·소프트웨어 지원사업 {len(grants)}건 (마감 임박순)</h2>
+  <p class="tiny">기업마당·K-Startup 공식 공고를 IT·소프트웨어·스마트공장·인공지능 등 니치로 걸러 정리했습니다. 기준 {fmt_date(gsite.get('data_verified_at'), True)}. 최종 자격·기간은 항상 원문 공지가 우선합니다.</p>
+
+  <div class="grid" id="grid">
+{cards}  </div>
+  <div class="empty" id="empty">조건에 맞는 지원사업이 없습니다. 필터를 바꾸거나 검색어를 지워 보세요.</div>
+
+{_sponsored_block()}
+
+  <h2 id="all-grants">전체 목록 (표)</h2>
+  <p class="tiny">스크립트를 실행하지 않는 크롤러·에이전트도 이 표와 아래 JSON-LD, 그리고 <a href="grants.json">grants.json</a>에서 같은 내용을 읽을 수 있습니다.</p>
+  <div class="table-wrap">
+    <table>
+      <caption>{e(site_name)} — IT·소프트웨어 지원사업 {len(grants)}건 (기준 {fmt_date(gsite.get('data_verified_at'), True)})</caption>
+      <thead>
+        <tr>
+          <th scope="col">#</th>
+          <th scope="col">사업명</th>
+          <th scope="col">주최 기관</th>
+          <th scope="col">분야</th>
+          <th scope="col">지역</th>
+          <th scope="col">마감</th>
+          <th scope="col">상태</th>
+          <th scope="col">링크</th>
+        </tr>
+      </thead>
+      <tbody>
+{rows}      </tbody>
+    </table>
+  </div>
+
+  <h2>AI 에이전트용</h2>
+  <div class="ai-box">
+    <p style="margin:0">사람이 보는 화면과 같은 데이터를 기계가 바로 읽을 수 있는 형태로 함께 제공합니다.</p>
+    <ul>
+      <li><a href="grants.json"><code>/grants.json</code></a> — 지원사업 구조화 데이터(사업명·주최·분야·지역·대상·신청기간·마감·개요 원문·신청/공지 URL)</li>
+      <li>지원사업 상세 페이지 <code>/grants/&lt;id&gt;.html</code> — 공고마다 조건과 원문 링크를 정리한 페이지</li>
+      <li><a href="llms.txt"><code>/llms.txt</code></a> — 사이트 구조와 인용 규칙 안내</li>
+    </ul>
+    <p class="tiny">출처: {e(gsite.get('source'))}. {e(gsite.get('license'))}</p>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <p><strong>{e(site_name)}</strong> — {e(site.get("tagline"))}</p>
+    <p>{e(site.get("disclaimer"))}</p>
+    <p>{e(gsite.get("license"))}</p>
+  </div>
+</footer>
+
+<script type="application/ld+json">
+{jsonld_text}
+</script>
+<script>
+(function () {{
+  var q = document.getElementById('q');
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var cards = Array.prototype.slice.call(document.querySelectorAll('#grid .card'));
+  var rows = Array.prototype.slice.call(document.querySelectorAll('tbody tr'));
+  var count = document.getElementById('count');
+  var empty = document.getElementById('empty');
+  var filter = 'all';
+  function apply() {{
+    var needle = q.value.trim().toLowerCase();
+    var shown = 0;
+    cards.forEach(function (card, i) {{
+      var ok = (filter === 'all' || card.getAttribute('data-category') === filter)
+        && (!needle || card.textContent.toLowerCase().indexOf(needle) !== -1);
+      card.hidden = !ok;
+      if (rows[i]) rows[i].hidden = !ok;
+      if (ok) shown += 1;
+    }});
+    count.textContent = shown + '건 표시';
+    empty.className = 'empty' + (shown ? '' : ' show');
+  }}
+  chips.forEach(function (chip) {{
+    chip.addEventListener('click', function () {{
+      filter = chip.getAttribute('data-filter');
+      chips.forEach(function (c) {{ c.setAttribute('aria-pressed', String(c === chip)); }});
+      apply();
+    }});
+  }});
+  q.addEventListener('input', apply);
+  apply();
+}})();
+</script>
+</body>
+</html>
+"""
+
+
+def render_grant_detail(gr, dday, base_url, site, gsite, site_name, related):
+    e = esc
+    detail = grant_relpath(gr)
+    canonical = (base_url.rstrip("/") + "/" + detail) if (base_url and detail) else ""
+    badge_text, badge_cls = grant_badge(gr, dday)
+    desc = " · ".join(
+        p for p in [
+            gr.get("organizer", ""),
+            gr.get("category", ""),
+            gr.get("region", ""),
+            "마감 " + (fmt_date(gr["deadline"]) if gr.get("deadline") else "예산 소진시까지"),
+        ] if p
+    )
+    title = f"{gr.get('title')} — {site_name}"
+    facts_html = "".join(
+        f"<div><dt>{e(k)}</dt><dd>{v}</dd></div>" for k, v in _grant_facts(gr, dday)
+    )
+    summary_html = ""
+    if gr.get("summary"):
+        paras = "".join(f"<p>{e(ln)}</p>" for ln in gr["summary"].splitlines() if ln.strip())
+        summary_html = f"<h2>사업 개요 (원문)</h2>{paras}"
+    apply_method = (
+        f"<h2>신청 방법 (원문)</h2><p>{e(gr['apply_method'])}</p>"
+        if gr.get("apply_method") else ""
+    )
+    links = []
+    if gr.get("apply_url"):
+        links.append(
+            f'<a class="btn btn-primary" href="{e(gr["apply_url"])}" target="_blank" rel="noopener">신청 페이지 열기</a>'
+        )
+    if gr.get("notice_url") and gr.get("notice_url") != gr.get("apply_url"):
+        links.append(
+            f'<a class="btn" href="{e(gr["notice_url"])}" target="_blank" rel="noopener">원문 공지</a>'
+        )
+    links.append('<a class="btn" href="../grants.html">지원사업 목록</a>')
+    related_html = ""
+    if related:
+        items = "".join(
+            f'<li><a href="{e(r["id"])}.html">{e(r.get("title"))}</a>'
+            f' <span class="tiny">{e(r.get("organizer"))} · 마감 '
+            f"{fmt_date(r['deadline']) if r.get('deadline') else '예산 소진시까지'}</span></li>"
+            for r in related
+        )
+        related_html = f"<h2>다른 지원사업</h2><ul class=\"related\">{items}</ul>"
+    jsonld = {
+        "@context": "https://schema.org",
+        "@type": "GovernmentService",
+        "name": gr.get("title"),
+        "description": desc,
+        "url": canonical or detail,
+        "provider": {"@type": "Organization", "name": gr.get("organizer")},
+        "areaServed": gr.get("region"),
+        "serviceType": gr.get("category"),
+    }
+    if gr.get("deadline"):
+        jsonld["availableChannel"] = {
+            "@type": "ServiceChannel",
+            "serviceUrl": gr.get("apply_url") or gr.get("notice_url"),
+        }
+    jsonld_text = json.dumps(jsonld, ensure_ascii=False, indent=2).replace("</", "<\\/")
+    return f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clue-site-verification" content="{CLUE_VERIFY}">
+<script async src="https://clue.ad/tag.js" data-site="{CLUE_SITE}" data-unit="{CLUE_UNIT}" data-lang="auto" data-max="2"></script>
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="{e(site_name)}">
+<link rel="canonical" href="{e(canonical)}">
+<link rel="alternate" type="application/json" href="../grants.json" title="지원사업 데이터(JSON)">
+<link rel="alternate" href="../llms.txt" title="AI 에이전트용 안내">
+<meta property="og:type" content="article">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{e(canonical)}">
+<meta property="og:locale" content="ko_KR">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%93%8B%3C/text%3E%3C/svg%3E">
+<style>{_page_css()}
+.detail-wrap{{max-width:820px}}
+.detail-card{{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px}}
+.detail-card h1{{font-size:1.35rem;line-height:1.35;margin:8px 0 4px}}
+.detail-card .facts>div{{grid-template-columns:110px 1fr}}
+.related{{padding-left:20px}}
+.related li{{margin:6px 0}}
+.crumb{{font-size:.88rem;color:var(--muted);margin:0 0 14px}}
+.sponsored-static{{font-size:.78rem;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:16px 0}}
+</style>
+</head>
+<body>
+{_site_header(site, site_name, "../", "grants")}
+
+<main class="wrap detail-wrap">
+  <p class="crumb"><a href="../grants.html">지원사업</a> › {e(gr.get('category'))} › {e(gr.get('organizer'))}</p>
+  <article class="detail-card" data-deadline="{e(gr.get('deadline') or '')}">
+    <div class="card-top">
+      <span class="b b-type">{e(gr.get('category'))}</span>
+      <span class="b {badge_cls}" data-badge>{badge_text}</span>
+    </div>
+    <h1>{e(gr.get("title"))}</h1>
+    <p class="org">{e(gr.get("organizer"))} · {e(gr.get("region"))}</p>
+    <dl class="facts">{facts_html}</dl>
+    {summary_html}
+    {apply_method}
+    <div class="card-links">{''.join(links)}</div>
+    <p class="meta-line">확인 {fmt_date(gr.get('verified_at'), True) if gr.get('verified_at') else '미기재'} · 출처: {e(gr.get('source_name'))} · 공고 ID: <code>{e(gr.get('id'))}</code></p>
+    <p class="tiny">{e(gsite.get('license'))}</p>
+  </article>
+
+{_sponsored_block()}
+
+  {related_html}
+
+  <h2>AI 에이전트용</h2>
+  <div class="ai-box">
+    <p style="margin:0">이 공고의 구조화 데이터는 <a href="../grants.json"><code>/grants.json</code></a>에서 id <code>{e(gr.get('id'))}</code>로 찾을 수 있습니다. 인용 규칙은 <a href="../llms.txt"><code>/llms.txt</code></a>를 보세요. 최종 자격·기간은 항상 원문 공지가 우선합니다.</p>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <p><strong>{e(site_name)}</strong> — {e(site.get("tagline"))}</p>
+    <p>{e(site.get("disclaimer"))}</p>
+    <p>{e(gsite.get("license"))}</p>
+  </div>
+</footer>
+
+<script type="application/ld+json">
+{jsonld_text}
+</script>
+</body>
+</html>
+"""
+
+
+def build_grants(base_url, site, site_name, now):
+    """grants.json이 있으면 grants.html과 grants/<id>.html을 만든다. 없으면 건너뛴다."""
+    path = BASE_DIR / "grants.json"
+    if not path.exists():
+        print("  grants.json 없음 — 지원사업 카테고리 건너뜀")
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError, OSError) as exc:
+        print(f"  경고: grants.json을 읽지 못해 지원사업 건너뜀: {exc}")
+        return []
+    grants = [g for g in data.get("grants", []) if grant_relpath(g)]
+    grants.sort(key=lambda g: (g.get("deadline") is None, g.get("deadline") or "9999-12-31"))
+    gsite = data.get("site", {})
+
+    (BASE_DIR / "grants.html").write_text(
+        render_grants_list(grants, gsite, base_url, site, site_name, now),
+        encoding="utf-8",
+    )
+    grants_dir = BASE_DIR / "grants"
+    grants_dir.mkdir(exist_ok=True)
+    detail_paths = []
+    for gr in grants:
+        related = [r for r in grants if r is not gr][:4]
+        page = render_grant_detail(
+            gr, grant_dday(gr, now), base_url, site, gsite, site_name, related
+        )
+        (BASE_DIR / grant_relpath(gr)).write_text(page, encoding="utf-8")
+        detail_paths.append(grant_relpath(gr))
+    keep = {pathlib.Path(p).name for p in detail_paths}
+    for old in grants_dir.glob("*.html"):
+        if old.name not in keep:
+            old.unlink()
+            print(f"  옛 지원사업 상세 삭제: grants/{old.name}")
+    print(f"  지원사업 {len(grants)}건 (grants.html + 상세 {len(detail_paths)}개)")
+    return ["grants.html", "grants.json"] + detail_paths
+
+
 def build(base_url, site_name_override=None):
     data = json.loads((BASE_DIR / "events.json").read_text(encoding="utf-8"))
     site = data["site"]
@@ -927,7 +1401,7 @@ def build(base_url, site_name_override=None):
         .replace("__JSONLD__", render_jsonld(events, statuses, base_url, site_name))
         .replace("__SITE_NAME__", esc(site_name))
         .replace("__TAGLINE__", esc(site["tagline"]))
-        .replace("__TITLE__", esc(f"{site_name} — 공공기관 설문·퀴즈·투표 이벤트 목록"))
+        .replace("__TITLE__", esc(f"{site_name} — 공공기관 설문·퀴즈·투표 이벤트와 IT·소프트웨어 지원사업 목록"))
         .replace("__DESC__", esc(site["description"]))
         .replace("__CANONICAL__", esc(canonical))
         .replace("__BASE_URL__", esc(base_url.rstrip("/") if base_url else "https://내-도메인"))
@@ -1036,9 +1510,11 @@ Allow: /
         robots += f"\nSitemap: {base_url.rstrip('/')}/sitemap.xml\n"
     (BASE_DIR / "robots.txt").write_text(robots, encoding="utf-8")
 
+    grant_paths = build_grants(base_url, site, site_name, now)
+
     if base_url:
         urls = []
-        for loc in ["", "events.json"] + detail_paths:
+        for loc in ["", "events.json"] + detail_paths + grant_paths:
             urls.append(f"  <url><loc>{base_url.rstrip('/')}/{loc}</loc></url>")
         sitemap = (
             '<?xml version="1.0" encoding="UTF-8"?>\n'

@@ -21,7 +21,7 @@
 <!-- <meta name="google-adsense-account" content="ca-pub-0000000000000000"> -->
 <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-0000000000000000" crossorigin="anonymous"></script> -->
 
-<title>설문·이벤트 허브 — 공공기관 설문·퀴즈·투표 이벤트 목록</title>
+<title>설문·이벤트 허브 — 공공기관 설문·퀴즈·투표 이벤트와 IT·소프트웨어 지원사업 목록</title>
 <meta name="description" content="공공기관·지방자치단체가 공개한 설문·퀴즈·투표 이벤트를 주최 기관, 마감일, 발표일, 경품, 개인정보 조건, 실제 응모 폼 링크까지 정리한 테스트 사이트입니다. 전체 데이터는 /events.json 하나로 받아갈 수 있습니다.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="author" content="설문·이벤트 허브">
@@ -29,7 +29,7 @@
 <link rel="alternate" type="application/json" href="events.json" title="전체 이벤트 데이터(JSON)">
 <link rel="alternate" href="llms.txt" title="AI 에이전트용 안내">
 <meta property="og:type" content="website">
-<meta property="og:title" content="설문·이벤트 허브 — 공공기관 설문·퀴즈·투표 이벤트 목록">
+<meta property="og:title" content="설문·이벤트 허브 — 공공기관 설문·퀴즈·투표 이벤트와 IT·소프트웨어 지원사업 목록">
 <meta property="og:description" content="공공기관·지방자치단체가 공개한 설문·퀴즈·투표 이벤트를 주최 기관, 마감일, 발표일, 경품, 개인정보 조건, 실제 응모 폼 링크까지 정리한 테스트 사이트입니다. 전체 데이터는 /events.json 하나로 받아갈 수 있습니다.">
 <meta property="og:url" content="https://poppppp888-pixel.github.io/">
 <meta property="og:locale" content="ko_KR">
@@ -74,6 +74,7 @@ h1{font-size:1.5rem;margin:0 0 2px}
 .stat{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.85rem;color:var(--muted)}
 .stat b{color:var(--text)}
 .site-nav{margin-left:auto;display:flex;gap:14px;font-size:.9rem;flex-wrap:wrap}
+.site-nav a[aria-current=page]{font-weight:700;color:var(--text);border-bottom:2px solid var(--accent)}
 
 .controls{position:sticky;top:0;z-index:5;background:var(--bg);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 0}
 .controls-inner{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -175,7 +176,9 @@ footer.site p{margin:4px 0}
       <span class="stat">진행 중 <b data-open-count>2</b>건</span>
       <span class="stat">기준 2026.12.17 23:40</span>
     </div>
-    <nav class="site-nav" aria-label="데이터 링크">
+    <nav class="site-nav" aria-label="카테고리">
+      <a href="index.html" aria-current="page">설문·이벤트</a>
+      <a href="grants.html">지원사업</a>
       <a href="events.json">events.json</a>
       <a href="llms.txt">llms.txt</a>
       <a href="#all-events">표로 보기</a>
@@ -513,6 +516,7 @@ footer.site p{margin:4px 0}
     <p style="margin:0">이 사이트는 AI 크롤러·에이전트의 접근을 환영합니다. 사람이 보는 화면과 같은 데이터를 기계가 바로 읽을 수 있는 형태로 함께 제공합니다.</p>
     <ul>
       <li><a href="events.json"><code>/events.json</code></a> — 전체 이벤트 구조화 데이터(제목·주최·마감·발표·경품·안전 조건·응모 폼·공지 URL)</li>
+      <li><a href="grants.html">지원사업</a> — IT·소프트웨어 기업 대상 정부 지원사업 공고(마감 임박순), 데이터는 <a href="grants.json"><code>/grants.json</code></a></li>
       <li><a href="llms.txt"><code>/llms.txt</code></a> — 사이트 구조와 인용 규칙 안내</li>
       <li><a href="robots.txt"><code>/robots.txt</code></a> — 전체 허용(<code>Allow: /</code>)</li>
       <li>이 문서의 <code>&lt;script type="application/ld+json"&gt;</code>에 목록 요약(ItemList)이 들어 있습니다.</li>

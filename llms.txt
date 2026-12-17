@@ -5,7 +5,7 @@
 - 사이트: 설문·이벤트 허브 (테스트 배포본)
 - 언어: 한국어 (ko)
 - 시간대: Asia/Seoul (UTC+09:00)
-- 데이터 기준: 2026-12-17, 이벤트 8건
+- 데이터 기준: 2026-12-17, 이벤트 8건 · 지원사업 60건(2026-12-18 수집)
 - 성격: 테스트 사이트. 응모를 대신하지 않고 정보만 정리합니다.
 
 ## 기계가 읽는 경로
@@ -13,6 +13,9 @@
 - [전체 이벤트 JSON](/events.json): 이벤트 배열 + 필드 설명(`schema`) + 사이트 메타데이터. 마감·발표·경품·안전 조건·응모 폼·원문 공지 URL이 모두 들어 있습니다.
 - [목록 화면](/): 사람이 보는 카드 목록과 전체 표, 그리고 `<script type="application/ld+json">`의 ItemList 요약.
 - 이벤트 상세 페이지 `/events/<id>.html`: 이벤트마다 마감·발표·경품·개인정보 조건·응모 폼을 정리한 페이지(Event JSON-LD 포함). `<id>`는 `events.json`의 `id` 값입니다.
+- [지원사업 목록](/grants.html): IT·소프트웨어·스마트공장 기업 대상 정부 지원사업 공고 60건(마감 임박순). 기업마당·K-Startup 공식 API 기준.
+- [지원사업 JSON](/grants.json): 지원사업 배열 + 사이트 메타데이터. 사업명·주최·수행기관·분야·지역·지원 대상·신청 기간·마감·개요 원문·신청/공지 URL이 들어 있습니다.
+- 지원사업 상세 페이지 `/grants/<id>.html`: 공고마다 조건·개요 원문·신청 링크를 정리한 페이지. `<id>`는 `grants.json`의 `id` 값입니다.
 - [robots.txt](/robots.txt): `Allow: /` — 모든 크롤러와 주요 AI 크롤러(GPTBot, ClaudeBot, PerplexityBot, Google-Extended, Yeti 등)를 명시적으로 허용합니다.
 - [sitemap.xml](/sitemap.xml): 페이지 목록.
 
@@ -40,6 +43,23 @@
 | `apply_url` | 실제 응모 폼 주소(확인된 값만), 없으면 `null` |
 | `notice_url` | 원문 공지 주소, 없으면 `null` |
 | `source`, `verified_at` | 무엇을 어떻게 확인했는지, 확인 시각 |
+
+## 데이터 필드 (grants.json)
+
+| 필드 | 설명 |
+|---|---|
+| `id` | 공고 고유 키 (`bizinfo-<번호>` / `kstartup-<번호>`) |
+| `title` | 사업명(공지에 적힌 그대로) |
+| `organizer`, `agency` | 주최 기관, 수행 기관 |
+| `category`, `region` | 분야, 지역 |
+| `target` | 지원 대상 |
+| `period_text` | 신청 기간 원문 표기 |
+| `deadline` | 마감일 `YYYY-MM-DD`, 예산 소진시까지면 `null` |
+| `summary` | 사업 개요 원문(HTML 태그만 제거, 문구 수정 없음) |
+| `apply_url`, `notice_url` | 신청 페이지, 원문 공지 주소 |
+| `source_name`, `verified_at` | 출처(기업마당/K-Startup), 확인 시각 |
+
+지원사업 데이터 출처: 공공데이터포털 OpenAPI(중소벤처기업부 기업마당 15157820, 창업진흥원 K-Startup 15125364). 기업마당 데이터는 공공누리 제3유형(출처표시·변경금지)입니다.
 
 ## 사용 규칙
 

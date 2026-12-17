@@ -16,6 +16,10 @@
 | `llms.txt` | AI 에이전트용 안내(구조·필드·인용 규칙) |
 | `robots.txt` | `Allow: /` + 주요 AI 크롤러 명시 허용. **build.py가 생성** |
 | `sitemap.xml` | 도메인을 줬을 때만 생성 |
+| `grants.html` | 지원사업 목록 (마감 임박순 카드 + 표 + JSON-LD). **build.py가 생성** |
+| `grants/<id>.html` | 지원사업별 상세 페이지 (clue 슬롯 + JSON-LD). **build.py가 생성**, 삭제된 공고 파일은 자동 정리 |
+| `grants.json` | 지원사업 원본 데이터. **collect_grants.py가 생성** |
+| `collect_grants.py` | 공공데이터포털 API(기업마당·K-Startup)에서 지원사업 공고 수집 → `grants.json` |
 
 ## 1. 서버에 올리기 (Nginx / 정적 호스팅)
 
@@ -138,7 +142,27 @@ curl -s https://survey.example.kr/llms.txt | head -20
 curl -s -o /dev/null -w "%{http_code}\n" -A "GPTBot" https://survey.example.kr/
 ```
 
-## 7. 운영 주의
+## 7. 지원사업 카테고리
+
+IT·소프트웨어·스마트공장 기업 대상 정부 지원사업 공고를 같은 디자인·내비게이션으로 제공합니다.
+상단 내비에서 "설문·이벤트"와 "지원사업"을 오갈 수 있습니다.
+
+```bash
+python3 collect_grants.py     # 기업마당 전체 + K-Startup 최근 공고 수집 → grants.json (최대 60건)
+python3 build.py --base-url https://poppppp888-pixel.github.io
+```
+
+- 수집원: 공공데이터포털 OpenAPI — 중소벤처기업부 기업마당 지원사업 공고 조회(15157820),
+  창업진흥원 K-Startup 조회(15125364). API 키는 Muse 보안 저장소에만 두고,
+  `collect_grants.py`는 커스텀 커넥터 헬퍼를 호출합니다. 키를 파일에 넣지 마세요.
+- 필터: IT·소프트웨어·스마트공장·인공지능·디지털·ICT·정보시스템·데이터·클라우드·자동화
+  니치 키워드(영문 약어는 단어 단위 매칭), 마감 45일 이내 또는 예산 소진시까지,
+  전시회·박람회·포상·표창·상담회 등 제외, 마감 임박순 최대 60건.
+- 라이선스: 기업마당 데이터는 공공누리 제3유형(출처표시·변경금지)입니다.
+  개요 원문 문구는 수정하지 않고 HTML 태그만 제거하며, 출처와 원문 공지 링크를 표시합니다.
+- `grants.json`이 없으면 build.py는 지원사업 카테고리를 건너뜁니다.
+
+## 8. 운영 주의
 
 - **저작권**: 기관 공지의 본문을 그대로 복사하지 말고 요약 + 원문 링크로 제공합니다. 표·이미지도 직접 옮기지 마세요.
 - **정확성**: 기간·경품·발표일은 바뀔 수 있습니다. 각 항목에 `source`(확인 경로)와 `verified_at`(확인 시각)을 남겨 두면 신뢰도가 올라갑니다.

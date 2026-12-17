@@ -57,6 +57,7 @@ h1{font-size:1.5rem;margin:0 0 2px}
 .stat{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.85rem;color:var(--muted)}
 .stat b{color:var(--text)}
 .site-nav{margin-left:auto;display:flex;gap:14px;font-size:.9rem;flex-wrap:wrap}
+.site-nav a[aria-current=page]{font-weight:700;color:var(--text);border-bottom:2px solid var(--accent)}
 
 .controls{position:sticky;top:0;z-index:5;background:var(--bg);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 0}
 .controls-inner{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -160,8 +161,9 @@ footer.site p{margin:4px 0}
         <p class="tagline">공공기관·지자체 설문·퀴즈·투표 이벤트를 AI 에이전트와 사람이 함께 읽는 목록</p>
       </div>
     </div>
-    <nav class="site-nav" aria-label="데이터 링크">
-      <a href="../index.html">전체 목록</a>
+    <nav class="site-nav" aria-label="카테고리">
+      <a href="../index.html" aria-current="page">설문·이벤트</a>
+      <a href="../grants.html">지원사업</a>
       <a href="../events.json">events.json</a>
       <a href="../llms.txt">llms.txt</a>
     </nav>
