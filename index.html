@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- ============================================================
+     ★ clue.ad 매체(소유권) 확인용 자리 — clue.ad에서 발급한 코드를
+       아래 주석을 풀고 그대로 붙여넣으세요. (정확한 meta 이름·스크립트 주소는
+       clue.ad 매체 등록 화면에서 발급되는 값을 그대로 사용)
+     ============================================================ -->
+<!-- clue.ad verification meta / script here -->
+<!-- <meta name="clue-...-verification" content="발급받은 코드"> -->
+<!-- <script async src="발급받은 스크립트 주소"></script> -->
+
+<!-- ============================================================
+     ★ Google AdSense — 광고주 계정 승인 뒤 아래 주석을 풀고 ca-pub-... 값을 채우세요.
+     ============================================================ -->
+<!-- Google AdSense here -->
+<!-- <meta name="google-adsense-account" content="ca-pub-0000000000000000"> -->
+<!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-0000000000000000" crossorigin="anonymous"></script> -->
+
+<title>설문·이벤트 허브 — 공공기관 설문·퀴즈·투표 이벤트 목록</title>
+<meta name="description" content="공공기관·지방자치단체가 공개한 설문·퀴즈·투표 이벤트를 주최 기관, 마감일, 발표일, 경품, 개인정보 조건, 실제 응모 폼 링크까지 정리한 테스트 사이트입니다. 전체 데이터는 /events.json 하나로 받아갈 수 있습니다.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="설문·이벤트 허브">
+<link rel="canonical" href="https://poppppp888-pixel.github.io/apply/">
+<link rel="alternate" type="application/json" href="events.json" title="전체 이벤트 데이터(JSON)">
+<link rel="alternate" href="llms.txt" title="AI 에이전트용 안내">
+<meta property="og:type" content="website">
+<meta property="og:title" content="설문·이벤트 허브 — 공공기관 설문·퀴즈·투표 이벤트 목록">
+<meta property="og:description" content="공공기관·지방자치단체가 공개한 설문·퀴즈·투표 이벤트를 주최 기관, 마감일, 발표일, 경품, 개인정보 조건, 실제 응모 폼 링크까지 정리한 테스트 사이트입니다. 전체 데이터는 /events.json 하나로 받아갈 수 있습니다.">
+<meta property="og:url" content="https://poppppp888-pixel.github.io/apply/">
+<meta property="og:locale" content="ko_KR">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%93%8B%3C/text%3E%3C/svg%3E">
+
+<style>
+:root{
+  --bg:#f7f8fa; --surface:#ffffff; --line:#e3e6ea; --text:#16181d; --muted:#5b6472;
+  --accent:#1f5eff; --accent-soft:#eaf0ff;
+  --green:#0a7d4a; --green-soft:#e7f6ee;
+  --amber:#8a5a00; --amber-soft:#fdf3dd;
+  --red:#b42318; --red-soft:#fdeceb;
+  --gray:#5b6472; --gray-soft:#eef0f3;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f1216; --surface:#171b21; --line:#2a313b; --text:#e9edf3; --muted:#9aa4b2;
+    --accent:#7aa2ff; --accent-soft:#1b2640;
+    --green:#68d391; --green-soft:#16281f;
+    --amber:#f0c674; --amber-soft:#2a2213;
+    --red:#ff8a80; --red-soft:#2c1717;
+    --gray:#9aa4b2; --gray-soft:#222933;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",Roboto,sans-serif;line-height:1.55;font-size:16px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:8px;top:8px;background:var(--surface);padding:8px 12px;border:1px solid var(--line);border-radius:8px;z-index:99}
+
+header.site{background:var(--surface);border-bottom:1px solid var(--line)}
+.site-inner{padding:26px 18px 22px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
+.brand{display:flex;gap:12px;align-items:center}
+.brand .logo{font-size:30px;line-height:1}
+h1{font-size:1.5rem;margin:0 0 2px}
+.tagline{margin:0;color:var(--muted);font-size:.92rem}
+.site-stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.85rem;color:var(--muted)}
+.stat b{color:var(--text)}
+.site-nav{margin-left:auto;display:flex;gap:14px;font-size:.9rem;flex-wrap:wrap}
+
+.controls{position:sticky;top:0;z-index:5;background:var(--bg);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 0}
+.controls-inner{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input[type=search]{flex:1 1 240px;min-width:180px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font-size:.95rem}
+input[type=search]:focus{outline:2px solid var(--accent);outline-offset:1px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 14px;font-size:.88rem;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.count{color:var(--muted);font-size:.85rem;margin-left:auto}
+
+main{padding:22px 0 40px}
+h2{font-size:1.15rem;margin:26px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:8px}
+.card:hover{box-shadow:0 6px 20px rgba(15,20,30,.07)}
+.card-top{display:flex;gap:6px;flex-wrap:wrap}
+.b{font-size:.78rem;border-radius:999px;padding:3px 10px;font-weight:600;white-space:nowrap}
+.b-type{background:var(--accent-soft);color:var(--accent)}
+.b-quiz{background:#eef0ff;color:#3730a3}
+.b-survey{background:#e6f7f5;color:#0f6b5f}
+.b-vote{background:#fff2e0;color:#8a4b00}
+.b-dday{background:var(--gray-soft);color:var(--gray)}
+.b-soon{background:var(--amber-soft);color:var(--amber)}
+.b-today{background:var(--red-soft);color:var(--red)}
+.b-open{background:var(--green-soft);color:var(--green)}
+.b-closed{background:var(--gray-soft);color:var(--gray)}
+.b-sample{background:var(--gray-soft);color:var(--gray)}
+.card[hidden]{display:none}
+.card[data-status=closed]{opacity:.72}
+.card[data-status=closed] .card-title a{color:var(--muted)}
+.card-title{font-size:1.04rem;margin:2px 0 0;line-height:1.35}
+.card-title a{color:var(--text)}
+.org{margin:0;color:var(--muted);font-size:.88rem}
+.facts{margin:4px 0 0;display:grid;gap:6px}
+.facts dt{font-size:.74rem;text-transform:none;letter-spacing:.02em;color:var(--muted);font-weight:700}
+.facts dd{margin:0;font-size:.92rem}
+.facts>div{display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:start}
+.tiny{font-size:.78rem;color:var(--muted);margin:2px 0 0}
+.tiny.warn{color:var(--amber)}
+.safety{font-size:.8rem;font-weight:700;border-radius:8px;padding:6px 10px;margin:6px 0 0}
+.s-safe{background:var(--green-soft);color:var(--green)}
+.s-caution{background:var(--amber-soft);color:var(--amber)}
+.s-unknown{background:var(--gray-soft);color:var(--gray)}
+.safety-note{margin:2px 0 0}
+.answer{background:var(--accent-soft);color:var(--text);border-radius:8px;padding:7px 10px;margin:6px 0 0;font-size:.88rem}
+.answer span{font-weight:700;color:var(--accent);margin-right:6px}
+.howto{font-size:.86rem;margin:6px 0 0;color:var(--text)}
+.card-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:10px}
+.btn{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:.88rem;color:var(--text);background:var(--surface)}
+.btn:hover{text-decoration:none;border-color:var(--accent)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn-primary:hover{filter:brightness(1.05)}
+.btn-ghost{color:var(--muted);background:transparent}
+.meta-line{font-size:.74rem;color:var(--muted);margin:6px 0 0;border-top:1px dashed var(--line);padding-top:6px}
+
+.ad-slot{border:1px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--muted);font-size:.82rem;background:var(--surface);margin:16px 0}
+
+.table-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+table{border-collapse:collapse;width:100%;font-size:.86rem;min-width:900px}
+caption{text-align:left;padding:12px 14px;color:var(--muted);font-size:.84rem}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+thead th{background:var(--bg);font-size:.78rem;color:var(--muted);position:sticky;top:0}
+tbody tr:last-child td{border-bottom:none}
+.t-status{font-weight:700}
+.t-title a{color:var(--text)}
+
+.ai-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.ai-box code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.86em}
+.ai-box ul{margin:8px 0 0;padding-left:20px}
+.ai-box li{margin:4px 0;font-size:.9rem}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;font-size:.82rem;margin:10px 0 0}
+
+footer.site{border-top:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:.82rem;padding:20px 0 28px}
+footer.site p{margin:4px 0}
+.empty{display:none;background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius);padding:28px;text-align:center;color:var(--muted)}
+.empty.show{display:block}
+@media (max-width:560px){
+  h1{font-size:1.25rem}
+  .facts>div{grid-template-columns:56px 1fr}
+  .site-inner{padding:20px 16px 16px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#events">목록으로 바로 가기</a>
+
+<header class="site">
+  <div class="wrap site-inner">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">📋</span>
+      <div>
+        <h1>설문·이벤트 허브</h1>
+        <p class="tagline">공공기관·지자체 설문·퀴즈·투표 이벤트를 AI 에이전트와 사람이 함께 읽는 목록</p>
+      </div>
+    </div>
+    <div class="site-stats" aria-label="현황">
+      <span class="stat">전체 <b>8</b>건</span>
+      <span class="stat">진행 중 <b data-open-count>6</b>건</span>
+      <span class="stat">기준 2026.12.17 23:40</span>
+    </div>
+    <nav class="site-nav" aria-label="데이터 링크">
+      <a href="events.json">events.json</a>
+      <a href="llms.txt">llms.txt</a>
+      <a href="#all-events">표로 보기</a>
+    </nav>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="wrap controls-inner">
+    <label class="skip" for="q">검색</label>
+    <input id="q" type="search" placeholder="기관·이벤트명·경품으로 검색 (예: 북구, 상품권)" autocomplete="off">
+    <div class="chips" role="group" aria-label="필터">
+      <button class="chip" type="button" data-filter="all" aria-pressed="true">전체</button>
+      <button class="chip" type="button" data-filter="today" aria-pressed="false">오늘 마감</button>
+      <button class="chip" type="button" data-filter="quiz" aria-pressed="false">퀴즈</button>
+      <button class="chip" type="button" data-filter="survey" aria-pressed="false">설문</button>
+      <button class="chip" type="button" data-filter="vote" aria-pressed="false">투표</button>
+      <button class="chip" type="button" data-filter="closed" aria-pressed="false">마감됨</button>
+    </div>
+    <span class="count" id="count" aria-live="polite">8건 표시</span>
+  </div>
+</div>
+
+<main class="wrap" id="events">
+  <!-- 광고 슬롯 1: 애드센스 반응형 광고 단위를 넣는 자리 -->
+  <aside class="ad-slot" aria-label="광고 영역">
+    <!-- 광고 코드 삽입 위치 (AdSense 광고 단위 / clue.ad 스크립트) -->
+    광고 영역 — 광고 코드를 넣으면 여기에 표시됩니다.
+  </aside>
+
+  <h2>진행 중·최근 마감 이벤트 8건</h2>
+  <p class="tiny">마감일·발표일은 주최 기관 공지 기준입니다. D-day는 이 페이지를 열 때마다 자동으로 다시 계산됩니다.</p>
+
+  <div class="grid" id="grid">
+
+      <article class="card" id="e-keia-e2u-campaign-2026" data-type="quiz" data-status="open" data-deadline="2026-12-17T23:59:59+09:00" data-search="퀴즈풀고 맥북받자! 에너지정책소통센터·에너지뉴스클리핑(E2U) 홍보캠페인 한국에너지정보문화재단 맥북 네오 1명 · 에어팟 프로 3세대 2명 · 올리브영 3만원권 10명 · 메가커피 아메리카노 300명 퀴즈 + 설문 제한 없음 구글폼에서 퀴즈 1문항과 만족도 조사를 제출" aria-labelledby="t-keia-e2u-campaign-2026">
+        <div class="card-top">
+          <span class="b b-type b-quiz">퀴즈 + 설문</span>
+          <span class="b b-today" data-badge>오늘 마감</span>
+        </div>
+        <h3 class="card-title" id="t-keia-e2u-campaign-2026">퀴즈풀고 맥북받자! 에너지정책소통센터·에너지뉴스클리핑(E2U) 홍보캠페인</h3>
+        <p class="org">한국에너지정보문화재단</p>
+        <dl class="facts">
+          <div><dt>마감</dt><dd><time datetime="2026-12-17T23:59:59+09:00">2026.12.17 23:59</time> (목)<br><span class="tiny">참여기간 2026.11.12 ~ 12.17(오늘 자정 마감)</span></dd></div>
+          <div><dt>발표</dt><dd>2026.12.18 (금)<br><span class="tiny">재단 공지 및 구글폼 안내에 따른 발표</span></dd></div>
+          <div><dt>경품</dt><dd>맥북 네오 1명 · 에어팟 프로 3세대 2명 · 올리브영 3만원권 10명 · 메가커피 아메리카노 300명</dd></div>
+          <div><dt>대상</dt><dd>제한 없음</dd></div>
+        </dl>
+        <p class="safety s-safe">안전 · 마케팅 동의 없음</p>
+        <p class="tiny safety-note">카카오톡 채널 추가·캡처 제출은 당첨 확률을 높이는 선택 사항이지 필수 조건이 아닙니다.</p>
+        <p class="answer"><span>정답 힌트</span> ① 에너지정책소통센터</p>
+        <p class="howto"><strong>참여 방법</strong> 구글폼에서 퀴즈 1문항과 만족도 조사를 제출</p>
+        <div class="card-links"><a class="btn btn-primary" href="https://forms.gle/H2HsF2KXPA2Kn7Z8A" target="_blank" rel="noopener">응모 폼 열기</a><a class="btn" href="https://www.e-policy.or.kr/web/lay1/bbs/S1T15C17/A/1/view.do?article_seq=6787&amp;cpage=1&amp;rows=10&amp;condition=&amp;keyword=&amp;orderby=" target="_blank" rel="noopener">원문 공지</a></div>
+        <p class="tiny">공지에 적힌 구글폼 링크(구글 드라이브 폼으로 연결).</p>
+        <p class="notes">퀴즈 정답과 경품 구성은 공지 본문 기준입니다.</p>
+        <p class="meta-line">확인 2026.12.17 23:40 · 출처: 재단 공지사항 직접 확인</p>
+      </article>
+      <article class="card" id="e-tt-best-case-vote-2026" data-type="vote" data-status="open" data-deadline="2026-12-17T23:59:59+09:00" data-search="조세심판원 2026년 우수심판례 대국민 투표 이벤트 조세심판원 네이버페이 1만원권 100명 · 교보문고 기프트카드 5만원권 10명 · 상품권 50만원 1명 투표 제한 없음(1인 1건) 심판례 15건 중 2건을 고르고 성명·연락처 입력. 선정 이유 100자 이상을 적으면 상위 경품 추첨 대상" aria-labelledby="t-tt-best-case-vote-2026">
+        <div class="card-top">
+          <span class="b b-type b-vote">투표</span>
+          <span class="b b-today" data-badge>오늘 마감</span>
+        </div>
+        <h3 class="card-title" id="t-tt-best-case-vote-2026">조세심판원 2026년 우수심판례 대국민 투표 이벤트</h3>
+        <p class="org">조세심판원</p>
+        <dl class="facts">
+          <div><dt>마감</dt><dd><time datetime="2026-12-17T23:59:59+09:00">2026.12.17 23:59</time> (목)<br><span class="tiny">투표기간 2026.12.9 10:00 ~ 12.17 23:59</span></dd></div>
+          <div><dt>발표</dt><dd>공지 참조<br><span class="tiny">투표 종료 후 1주일 이내 발표(약 12.24), 경품은 2주일 이내 발송</span></dd></div>
+          <div><dt>경품</dt><dd>네이버페이 1만원권 100명 · 교보문고 기프트카드 5만원권 10명 · 상품권 50만원 1명</dd></div>
+          <div><dt>대상</dt><dd>제한 없음(1인 1건)</dd></div>
+        </dl>
+        <p class="safety s-safe">안전 · 마케팅 동의 없음</p>
+        <p class="tiny safety-note">개인정보 제3자 제공 동의는 경품 발송 위탁 목적입니다. 마케팅 동의 항목은 없습니다.</p>
+        
+        <p class="howto"><strong>참여 방법</strong> 심판례 15건 중 2건을 고르고 성명·연락처 입력. 선정 이유 100자 이상을 적으면 상위 경품 추첨 대상</p>
+        <div class="card-links"><a class="btn btn-primary" href="https://form.naver.com/response/Ab8mFY6c0tH" target="_blank" rel="noopener">응모 폼 열기</a><a class="btn" href="https://blog.naver.com/primeministerkr/224508907183" target="_blank" rel="noopener">원문 공지</a></div>
+        <p class="tiny">짧은 주소: <a href="https://naver.me/FZoPSXw2" target="_blank" rel="noopener">https://naver.me/FZoPSXw2</a></p><p class="tiny">공지의 &#x27;참여 폼 바로가기&#x27;(naver.me/FZoPSXw2)가 위 네이버폼으로 연결됩니다.</p>
+        <p class="notes">50만원 상품권은 12.28 우수심판례 보고회 시상식에서 지급됩니다.</p>
+        <p class="meta-line">확인 2026.12.17 23:40 · 출처: 국무총리실 공식블로그 원문 확인</p>
+      </article>
+      <article class="card" id="e-mfds-gmo-ox-quiz-2026" data-type="quiz" data-status="open" data-deadline="2026-12-17T23:59:59+09:00" data-search="안심패밀리 출동! GMO 완전표시제 OX퀴즈 이벤트 식품의약품안전처 편의점 모바일 상품권 5,000원권 · 60명 퀴즈 제한 없음 공지의 프로필 링크 모음에서 &#x27;GMO 완전표시제 OX퀴즈 이벤트&#x27;를 골라 구글폼에 OX 정답과 개인정보 제출" aria-labelledby="t-mfds-gmo-ox-quiz-2026">
+        <div class="card-top">
+          <span class="b b-type b-quiz">퀴즈</span>
+          <span class="b b-today" data-badge>오늘 마감</span>
+        </div>
+        <h3 class="card-title" id="t-mfds-gmo-ox-quiz-2026">안심패밀리 출동! GMO 완전표시제 OX퀴즈 이벤트</h3>
+        <p class="org">식품의약품안전처</p>
+        <dl class="facts">
+          <div><dt>마감</dt><dd><time datetime="2026-12-17T23:59:59+09:00">2026.12.17 23:59</time> (목)<br><span class="tiny">이벤트 기간 2026.12.10 ~ 12.17(오늘 자정 마감)</span></dd></div>
+          <div><dt>발표</dt><dd>2026.12.22 (화)<br><span class="tiny">당첨자에게 개별 문자 안내</span></dd></div>
+          <div><dt>경품</dt><dd>편의점 모바일 상품권 5,000원권 · 60명</dd></div>
+          <div><dt>대상</dt><dd>제한 없음</dd></div>
+        </dl>
+        <p class="safety s-caution">주의 · 조건 확인</p>
+        <p class="tiny safety-note">제출 완료 화면에 SNS 미션 문구가 보일 수 있으나, 공지상 참여 방법은 구글폼 퀴즈 제출입니다. SNS 행동은 조건이 아닌 것으로 확인했습니다.</p>
+        <p class="answer"><span>정답 힌트</span> O · O · X · X (4문항)</p>
+        <p class="howto"><strong>참여 방법</strong> 공지의 프로필 링크 모음에서 &#x27;GMO 완전표시제 OX퀴즈 이벤트&#x27;를 골라 구글폼에 OX 정답과 개인정보 제출</p>
+        <div class="card-links"><a class="btn btn-primary" href="https://link.inpock.co.kr/mfdskorea" target="_blank" rel="noopener">응모 폼 열기</a><a class="btn" href="https://blog.naver.com/kfdazzang/224510867180" target="_blank" rel="noopener">원문 공지</a></div>
+        <p class="tiny">식약처 서포터즈 프로필 링크 모음. 이벤트 항목을 눌러 구글폼으로 이동합니다.</p>
+        <p class="notes">2026.12.31부터 GMO 완전표시제가 간장·당류·식용유지류까지 확대 시행됩니다.</p>
+        <p class="meta-line">확인 2026.12.17 23:40 · 출처: 식약지킴이 공식블로그 원문 확인</p>
+      </article>
+      <article class="card" id="e-ykg-kimchi-survey-2026-12" data-type="survey" data-status="open" data-deadline="2026-12-17T23:59:59+09:00" data-search="김치냉장고 구매 고객 선호도 조사 와이케이지(YKG, LG전자 인증점) 배달의민족 5,000원권 · 100명 설문 제한 없음 네이버폼에서 4문항 선택 후 개인정보 입력·제출" aria-labelledby="t-ykg-kimchi-survey-2026-12">
+        <div class="card-top">
+          <span class="b b-type b-survey">설문</span>
+          <span class="b b-today" data-badge>오늘 마감</span>
+        </div>
+        <h3 class="card-title" id="t-ykg-kimchi-survey-2026-12">김치냉장고 구매 고객 선호도 조사</h3>
+        <p class="org">와이케이지(YKG, LG전자 인증점)</p>
+        <dl class="facts">
+          <div><dt>마감</dt><dd><time datetime="2026-12-17T23:59:59+09:00">2026.12.17 23:59</time> (목)<br><span class="tiny">오늘(12.17) 마감으로 확인된 건입니다.</span></dd></div>
+          <div><dt>발표</dt><dd>공지 참조<br><span class="tiny">발표일 미기재(개별 통보)</span></dd></div>
+          <div><dt>경품</dt><dd>배달의민족 5,000원권 · 100명</dd></div>
+          <div><dt>대상</dt><dd>제한 없음</dd></div>
+        </dl>
+        <p class="safety s-caution">주의 · 조건 확인</p>
+        <p class="tiny safety-note">개인정보 제3자 제공 동의 항목이 있었습니다. 제출 전 동의 목적 문구를 확인하세요.</p>
+        
+        <p class="howto"><strong>참여 방법</strong> 네이버폼에서 4문항 선택 후 개인정보 입력·제출</p>
+        <div class="card-links"><a class="btn btn-primary" href="https://form.naver.com/response/4cZ5ybWvvti" target="_blank" rel="noopener">응모 폼 열기</a></div>
+        <p class="tiny">네이버폼 제목으로 확인했습니다.</p>
+        <p class="notes">기업(가전 인증점) 설문이라 공공기관 목록과 성격이 다릅니다. 마케팅 활용 여부는 폼 문구로만 확인됩니다.</p>
+        <p class="meta-line">확인 2026.12.17 23:40 · 출처: 네이버폼 직접 확인</p>
+      </article>
+      <article class="card" id="e-bukgu-policy-quiz-45" data-type="quiz" data-status="open" data-deadline="2026-12-20T23:59:59+09:00" data-search="제45회 정책퀴즈(연말연시 이벤트) 전남광주통합특별시 북구 모바일 상품권 5,000원권 · 30명 추첨 퀴즈 북구 주민·누리집 방문자 누구나 북구청 누리집 &gt; 소통광장 &gt; 참여마당 &gt; 정책퀴즈에서 정답과 소원·한마디를 적고 성명·휴대폰번호 입력" aria-labelledby="t-bukgu-policy-quiz-45">
+        <div class="card-top">
+          <span class="b b-type b-quiz">퀴즈</span>
+          <span class="b b-soon" data-badge>D-3</span>
+        </div>
+        <h3 class="card-title" id="t-bukgu-policy-quiz-45">제45회 정책퀴즈(연말연시 이벤트)</h3>
+        <p class="org">전남광주통합특별시 북구</p>
+        <dl class="facts">
+          <div><dt>마감</dt><dd><time datetime="2026-12-20T23:59:59+09:00">2026.12.20 23:59</time> (일)<br><span class="tiny">참여기간 2026.12.14 ~ 12.20</span></dd></div>
+          <div><dt>발표</dt><dd>2026.12.21 (월)<br><span class="tiny">정책퀴즈 &#x27;당첨자발표&#x27; 게시판에 매주 월요일 공지, 경품은 매월 초 문자로 일괄 발송</span></dd></div>
+          <div><dt>경품</dt><dd>모바일 상품권 5,000원권 · 30명 추첨</dd></div>
+          <div><dt>대상</dt><dd>북구 주민·누리집 방문자 누구나</dd></div>
+        </dl>
+        <p class="safety s-safe">안전 · 마케팅 동의 없음</p>
+        <p class="tiny safety-note">경품 발송 목적의 개인정보만 수집하며 마케팅·SNS 조건이 없습니다.</p>
+        
+        <p class="howto"><strong>참여 방법</strong> 북구청 누리집 &gt; 소통광장 &gt; 참여마당 &gt; 정책퀴즈에서 정답과 소원·한마디를 적고 성명·휴대폰번호 입력</p>
+        <div class="card-links"><a class="btn btn-primary" href="https://bukgu.gwangju.kr/policyQuizForm.es?mid=a10202140100&amp;pq_seq=290" target="_blank" rel="noopener">응모 폼 열기</a><span class="btn btn-ghost">공지 = 응모 페이지</span></div>
+        <p class="tiny">기관 누리집의 실제 참여 폼입니다.</p>
+        <p class="notes">매주 월요일 새 회차가 올라오는 연중 시리즈입니다. 회차가 바뀌면 pq_seq 값이 달라집니다.</p>
+        <p class="meta-line">확인 2026.12.17 23:35 · 출처: 북구청 누리집 직접 확인</p>
+      </article>
+      <article class="card" id="e-gwangyang-onmaepsi-2026" data-type="quiz" data-status="open" data-deadline="2026-12-20T23:59:59+09:00" data-search="2026 온맵시 캠페인 참여 이벤트(탄소중립 생활실천 운동) 전남광주통합특별시 광양시 모바일 상품권 1만원권 · 50명 추첨 퀴즈 + 사진 인증 광양시민 누구나(지역 제한) 네이버폼에서 탄소중립 퀴즈를 풀고, 온맵시(내복·조끼 등 한 겹 더 입기) 실천 사진을 촬영해 함께 제출" aria-labelledby="t-gwangyang-onmaepsi-2026">
+        <div class="card-top">
+          <span class="b b-type b-quiz">퀴즈 + 사진 인증</span>
+          <span class="b b-soon" data-badge>D-3</span>
+        </div>
+        <h3 class="card-title" id="t-gwangyang-onmaepsi-2026">2026 온맵시 캠페인 참여 이벤트(탄소중립 생활실천 운동)</h3>
+        <p class="org">전남광주통합특별시 광양시</p>
+        <dl class="facts">
+          <div><dt>마감</dt><dd><time datetime="2026-12-20T23:59:59+09:00">2026.12.20 23:59</time> (일)<br><span class="tiny">참여기간 2026.12.7 ~ 12.20</span></dd></div>
+          <div><dt>발표</dt><dd>2026.12.22 (화)<br><span class="tiny">광양시 누리집 공지 및 개별 연락</span></dd></div>
+          <div><dt>경품</dt><dd>모바일 상품권 1만원권 · 50명 추첨</dd></div>
+          <div><dt>대상</dt><dd>광양시민 누구나(지역 제한)</dd></div>
+        </dl>
+        <p class="safety s-caution">주의 · 조건 확인</p>
+        <p class="tiny safety-note">실천 사진 인증이 필요하고 참여 대상이 광양시민으로 제한됩니다.</p>
+        
+        <p class="howto"><strong>참여 방법</strong> 네이버폼에서 탄소중립 퀴즈를 풀고, 온맵시(내복·조끼 등 한 겹 더 입기) 실천 사진을 촬영해 함께 제출</p>
+        <div class="card-links"><a class="btn btn-primary" href="https://form.naver.com/response/5buXT7ddxON" target="_blank" rel="noopener">응모 폼 열기</a><a class="btn" href="https://gwangyang.go.kr/board.es?act=view&amp;bid=0001&amp;list_no=311421&amp;mid=a11001000000" target="_blank" rel="noopener">원문 공지</a></div>
+        <p class="tiny">짧은 주소: <a href="https://naver.me/IGslSzLh" target="_blank" rel="noopener">https://naver.me/IGslSzLh</a></p><p class="tiny">공지에 적힌 짧은 주소(naver.me/IGslSzLh)가 위 네이버폼으로 연결됩니다.</p>
+        <p class="notes">문의: 사)광양기후환경네트워크 061-791-4554.</p>
+        <p class="meta-line">확인 2026.12.17 23:40 · 출처: 광양시 누리집 공지 + 네이버폼 제목 확인</p>
+      </article>
+      <article class="card" id="e-jinju-chokseokru-quiz-2026-12" data-type="quiz" data-status="closed" data-deadline="" data-search="〈촉석루〉 12월호 - 진주능력시험 진주시 모바일 문화상품권 · 30명 퀴즈 제한 없음 시보 〈촉석루〉 12월호를 읽고 네이버폼에서 정답 제출" aria-labelledby="t-jinju-chokseokru-quiz-2026-12">
+        <div class="card-top">
+          <span class="b b-type b-quiz">퀴즈</span>
+          <span class="b b-closed" data-badge>마감</span>
+        </div>
+        <h3 class="card-title" id="t-jinju-chokseokru-quiz-2026-12">〈촉석루〉 12월호 - 진주능력시험</h3>
+        <p class="org">진주시</p>
+        <dl class="facts">
+          <div><dt>마감</dt><dd><time datetime="">미기재</time><br><span class="tiny">시보 12월호 회차로 기간 표기가 없습니다. 폼에서 접수 가능 여부를 확인하세요.</span></dd></div>
+          <div><dt>발표</dt><dd>공지 참조<br><span class="tiny">시보 1월호에서 당첨자 발표(개별 통보 여부 미확인)</span></dd></div>
+          <div><dt>경품</dt><dd>모바일 문화상품권 · 30명</dd></div>
+          <div><dt>대상</dt><dd>제한 없음</dd></div>
+        </dl>
+        <p class="safety s-safe">안전 · 개인정보 최소</p>
+        <p class="tiny safety-note">회원가입·SNS 조건 없이 폼 제출만으로 참여합니다.</p>
+        <p class="answer"><span>정답 힌트</span> ④ 제주 팝업스토어 오픈</p>
+        <p class="howto"><strong>참여 방법</strong> 시보 〈촉석루〉 12월호를 읽고 네이버폼에서 정답 제출</p>
+        <div class="card-links"><a class="btn btn-primary" href="https://form.naver.com/response/GwX92LFpW6g" target="_blank" rel="noopener">응모 폼 열기</a></div>
+        <p class="tiny">네이버폼 제목으로 회차를 확인했습니다.</p>
+        <p class="notes">정답은 2026년 팝업스토어 개최지(더현대 서울·현대프리미엄아울렛 김포점)와 캐릭터 교류 사실을 근거로 확인했습니다.</p>
+        <p class="meta-line">확인 2026.12.17 23:40 · 출처: 네이버폼 제목·문항 직접 확인</p>
+      </article>
+      <article class="card" id="e-gyeyang-meari-quiz-2026-12" data-type="quiz" data-status="closed" data-deadline="2026-12-15T23:59:59+09:00" data-search="계양산메아리 12월호 계양퀴즈 인천광역시 계양구 커피 기프티콘(아메리카노 1잔) · 100명 퀴즈 제한 없음(휴대폰번호 기준 1회) 계양산메아리 12월호를 읽고 &#x27;퀴즈 참여하기&#x27;에서 정답 제출" aria-labelledby="t-gyeyang-meari-quiz-2026-12">
+        <div class="card-top">
+          <span class="b b-type b-quiz">퀴즈</span>
+          <span class="b b-closed" data-badge>마감</span>
+        </div>
+        <h3 class="card-title" id="t-gyeyang-meari-quiz-2026-12">계양산메아리 12월호 계양퀴즈</h3>
+        <p class="org">인천광역시 계양구</p>
+        <dl class="facts">
+          <div><dt>마감</dt><dd><time datetime="2026-12-15T23:59:59+09:00">2026.12.15 23:59</time> (화)<br><span class="tiny">참여 2026.12.15(화)까지</span></dd></div>
+          <div><dt>발표</dt><dd>2027.01.04 (월)<br><span class="tiny">당첨 공지는 2027.1.4(월), 경품은 2027.1.8(금)까지 문자 발송</span></dd></div>
+          <div><dt>경품</dt><dd>커피 기프티콘(아메리카노 1잔) · 100명</dd></div>
+          <div><dt>대상</dt><dd>제한 없음(휴대폰번호 기준 1회)</dd></div>
+        </dl>
+        <p class="safety s-safe">안전 · 마케팅 동의 없음</p>
+        <p class="tiny safety-note">당첨 안내를 위한 성명·휴대전화만 받습니다.</p>
+        
+        <p class="howto"><strong>참여 방법</strong> 계양산메아리 12월호를 읽고 &#x27;퀴즈 참여하기&#x27;에서 정답 제출</p>
+        <div class="card-links"><a class="btn btn-primary" href="https://gyeyanggu.tistory.com/1718" target="_blank" rel="noopener">응모 폼 열기</a><span class="btn btn-ghost">공지 = 응모 페이지</span></div>
+        <p class="tiny">계양산메아리 공식 블로그의 12월호 퀴즈 페이지(참여 버튼 포함).</p>
+        <p class="notes">매달 15일 마감, 다음 달 초 발표하는 월간 시리즈입니다. 문의 032-450-5733. 응모 당시 정답은 ①번(보기 1번)으로 제출했습니다.</p>
+        <p class="meta-line">확인 2026.12.17 23:40 · 출처: 계양산메아리 공식 블로그 직접 확인</p>
+      </article>
+  </div>
+  <div class="empty" id="empty">조건에 맞는 이벤트가 없습니다. 필터를 바꾸거나 검색어를 지워 보세요.</div>
+
+  <h2 id="all-events">전체 목록 (표)</h2>
+  <p class="tiny">스크립트를 실행하지 않는 크롤러·에이전트도 이 표와 아래 JSON-LD, 그리고 <a href="events.json">events.json</a>에서 같은 내용을 읽을 수 있습니다.</p>
+  <div class="table-wrap">
+    <table>
+      <caption>설문·이벤트 허브 — 공공기관 설문·퀴즈·투표 이벤트 8건 (기준 2026.12.17 23:40)</caption>
+      <thead>
+        <tr>
+          <th scope="col">#</th>
+          <th scope="col">이벤트</th>
+          <th scope="col">주최 기관</th>
+          <th scope="col">형태</th>
+          <th scope="col">마감</th>
+          <th scope="col">발표</th>
+          <th scope="col">경품</th>
+          <th scope="col">안전·동의</th>
+          <th scope="col">상태</th>
+          <th scope="col">링크</th>
+        </tr>
+      </thead>
+      <tbody>
+
+            <tr data-type="quiz" data-status="open" data-deadline="2026-12-17T23:59:59+09:00">
+              <td>1</td>
+              <td class="t-title"><a href="#e-keia-e2u-campaign-2026">퀴즈풀고 맥북받자! 에너지정책소통센터·에너지뉴스클리핑(E2U) 홍보캠페인</a></td>
+              <td>한국에너지정보문화재단</td>
+              <td>퀴즈 + 설문</td>
+              <td><time datetime="2026-12-17T23:59:59+09:00">2026.12.17 23:59</time></td>
+              <td>2026.12.18</td>
+              <td>맥북 네오 1명 · 에어팟 프로 3세대 2명 · 올리브영 3만원권 10명 · 메가커피 아메리카노 300명</td>
+              <td>안전 · 마케팅 동의 없음</td>
+              <td><span class="t-status b-today" data-badge>오늘 마감</span></td>
+              <td><a href="https://forms.gle/H2HsF2KXPA2Kn7Z8A" target="_blank" rel="noopener">폼 열기</a> · <a href="https://www.e-policy.or.kr/web/lay1/bbs/S1T15C17/A/1/view.do?article_seq=6787&amp;cpage=1&amp;rows=10&amp;condition=&amp;keyword=&amp;orderby=" target="_blank" rel="noopener">공지</a></td>
+            </tr>
+            <tr data-type="vote" data-status="open" data-deadline="2026-12-17T23:59:59+09:00">
+              <td>2</td>
+              <td class="t-title"><a href="#e-tt-best-case-vote-2026">조세심판원 2026년 우수심판례 대국민 투표 이벤트</a></td>
+              <td>조세심판원</td>
+              <td>투표</td>
+              <td><time datetime="2026-12-17T23:59:59+09:00">2026.12.17 23:59</time></td>
+              <td>공지 참조</td>
+              <td>네이버페이 1만원권 100명 · 교보문고 기프트카드 5만원권 10명 · 상품권 50만원 1명</td>
+              <td>안전 · 마케팅 동의 없음</td>
+              <td><span class="t-status b-today" data-badge>오늘 마감</span></td>
+              <td><a href="https://form.naver.com/response/Ab8mFY6c0tH" target="_blank" rel="noopener">폼 열기</a> · <a href="https://blog.naver.com/primeministerkr/224508907183" target="_blank" rel="noopener">공지</a></td>
+            </tr>
+            <tr data-type="quiz" data-status="open" data-deadline="2026-12-17T23:59:59+09:00">
+              <td>3</td>
+              <td class="t-title"><a href="#e-mfds-gmo-ox-quiz-2026">안심패밀리 출동! GMO 완전표시제 OX퀴즈 이벤트</a></td>
+              <td>식품의약품안전처</td>
+              <td>퀴즈</td>
+              <td><time datetime="2026-12-17T23:59:59+09:00">2026.12.17 23:59</time></td>
+              <td>2026.12.22</td>
+              <td>편의점 모바일 상품권 5,000원권 · 60명</td>
+              <td>주의 · 조건 확인</td>
+              <td><span class="t-status b-today" data-badge>오늘 마감</span></td>
+              <td><a href="https://link.inpock.co.kr/mfdskorea" target="_blank" rel="noopener">폼 열기</a> · <a href="https://blog.naver.com/kfdazzang/224510867180" target="_blank" rel="noopener">공지</a></td>
+            </tr>
+            <tr data-type="survey" data-status="open" data-deadline="2026-12-17T23:59:59+09:00">
+              <td>4</td>
+              <td class="t-title"><a href="#e-ykg-kimchi-survey-2026-12">김치냉장고 구매 고객 선호도 조사</a></td>
+              <td>와이케이지(YKG, LG전자 인증점)</td>
+              <td>설문</td>
+              <td><time datetime="2026-12-17T23:59:59+09:00">2026.12.17 23:59</time></td>
+              <td>공지 참조</td>
+              <td>배달의민족 5,000원권 · 100명</td>
+              <td>주의 · 조건 확인</td>
+              <td><span class="t-status b-today" data-badge>오늘 마감</span></td>
+              <td><a href="https://form.naver.com/response/4cZ5ybWvvti" target="_blank" rel="noopener">폼 열기</a> · —</td>
+            </tr>
+            <tr data-type="quiz" data-status="open" data-deadline="2026-12-20T23:59:59+09:00">
+              <td>5</td>
+              <td class="t-title"><a href="#e-bukgu-policy-quiz-45">제45회 정책퀴즈(연말연시 이벤트)</a></td>
+              <td>전남광주통합특별시 북구</td>
+              <td>퀴즈</td>
+              <td><time datetime="2026-12-20T23:59:59+09:00">2026.12.20 23:59</time></td>
+              <td>2026.12.21</td>
+              <td>모바일 상품권 5,000원권 · 30명 추첨</td>
+              <td>안전 · 마케팅 동의 없음</td>
+              <td><span class="t-status b-soon" data-badge>D-3</span></td>
+              <td><a href="https://bukgu.gwangju.kr/policyQuizForm.es?mid=a10202140100&amp;pq_seq=290" target="_blank" rel="noopener">폼 열기</a> · <a href="https://bukgu.gwangju.kr/policyQuizForm.es?mid=a10202140100&amp;pq_seq=290" target="_blank" rel="noopener">공지</a></td>
+            </tr>
+            <tr data-type="quiz" data-status="open" data-deadline="2026-12-20T23:59:59+09:00">
+              <td>6</td>
+              <td class="t-title"><a href="#e-gwangyang-onmaepsi-2026">2026 온맵시 캠페인 참여 이벤트(탄소중립 생활실천 운동)</a></td>
+              <td>전남광주통합특별시 광양시</td>
+              <td>퀴즈 + 사진 인증</td>
+              <td><time datetime="2026-12-20T23:59:59+09:00">2026.12.20 23:59</time></td>
+              <td>2026.12.22</td>
+              <td>모바일 상품권 1만원권 · 50명 추첨</td>
+              <td>주의 · 조건 확인</td>
+              <td><span class="t-status b-soon" data-badge>D-3</span></td>
+              <td><a href="https://form.naver.com/response/5buXT7ddxON" target="_blank" rel="noopener">폼 열기</a> · <a href="https://gwangyang.go.kr/board.es?act=view&amp;bid=0001&amp;list_no=311421&amp;mid=a11001000000" target="_blank" rel="noopener">공지</a></td>
+            </tr>
+            <tr data-type="quiz" data-status="closed" data-deadline="">
+              <td>7</td>
+              <td class="t-title"><a href="#e-jinju-chokseokru-quiz-2026-12">〈촉석루〉 12월호 - 진주능력시험</a></td>
+              <td>진주시</td>
+              <td>퀴즈</td>
+              <td><time datetime="">미기재</time></td>
+              <td>공지 참조</td>
+              <td>모바일 문화상품권 · 30명</td>
+              <td>안전 · 개인정보 최소</td>
+              <td><span class="t-status b-closed" data-badge>마감</span></td>
+              <td><a href="https://form.naver.com/response/GwX92LFpW6g" target="_blank" rel="noopener">폼 열기</a> · —</td>
+            </tr>
+            <tr data-type="quiz" data-status="closed" data-deadline="2026-12-15T23:59:59+09:00">
+              <td>8</td>
+              <td class="t-title"><a href="#e-gyeyang-meari-quiz-2026-12">계양산메아리 12월호 계양퀴즈</a></td>
+              <td>인천광역시 계양구</td>
+              <td>퀴즈</td>
+              <td><time datetime="2026-12-15T23:59:59+09:00">2026.12.15 23:59</time></td>
+              <td>2027.01.04</td>
+              <td>커피 기프티콘(아메리카노 1잔) · 100명</td>
+              <td>안전 · 마케팅 동의 없음</td>
+              <td><span class="t-status b-closed" data-badge>마감</span></td>
+              <td><a href="https://gyeyanggu.tistory.com/1718" target="_blank" rel="noopener">폼 열기</a> · <a href="https://gyeyanggu.tistory.com/1718" target="_blank" rel="noopener">공지</a></td>
+            </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>AI 에이전트용</h2>
+  <div class="ai-box">
+    <p style="margin:0">이 사이트는 AI 크롤러·에이전트의 접근을 환영합니다. 사람이 보는 화면과 같은 데이터를 기계가 바로 읽을 수 있는 형태로 함께 제공합니다.</p>
+    <ul>
+      <li><a href="events.json"><code>/events.json</code></a> — 전체 이벤트 구조화 데이터(제목·주최·마감·발표·경품·안전 조건·응모 폼·공지 URL)</li>
+      <li><a href="llms.txt"><code>/llms.txt</code></a> — 사이트 구조와 인용 규칙 안내</li>
+      <li><a href="robots.txt"><code>/robots.txt</code></a> — 전체 허용(<code>Allow: /</code>)</li>
+      <li>이 문서의 <code>&lt;script type="application/ld+json"&gt;</code>에 목록 요약(ItemList)이 들어 있습니다.</li>
+    </ul>
+    <pre><code>curl -s https://poppppp888-pixel.github.io/apply/events.json | jq '.events[] | {title, organizer, deadline, status}'</code></pre>
+    <p class="tiny">인용할 때는 출처(이 사이트 이름과 URL)와 원문 공지 링크를 함께 표기해 주세요. 최종 조건은 항상 원문 공지가 우선합니다.</p>
+  </div>
+
+  <!-- 광고 슬롯 2: 목록 아래 광고 단위 -->
+  <aside class="ad-slot" aria-label="광고 영역">
+    <!-- 광고 코드 삽입 위치 (AdSense 광고 단위 / clue.ad 스크립트) -->
+    광고 영역 — 광고 코드를 넣으면 여기에 표시됩니다.
+  </aside>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <p><strong>설문·이벤트 허브</strong> — 공공기관·지자체 설문·퀴즈·투표 이벤트를 AI 에이전트와 사람이 함께 읽는 목록</p>
+    <p>데이터 기준 2026.12.17 23:40 · 생성 2026.12.17 23:50 · 이벤트 8건(진행 중 6건)</p>
+    <p>경품·기간·발표일은 주최 기관 사정으로 바뀔 수 있습니다. 응모 전 원문 공지에서 최종 조건을 확인하세요. 이 사이트는 응모를 대신하지 않습니다.</p>
+    <p>각 이벤트의 정보는 주최 기관이 공개한 공지를 근거로 정리했습니다. 원문 공지의 조건이 우선하며, 정리한 목록 자체는 출처(이 사이트)를 밝히면 자유롭게 인용할 수 있습니다.</p>
+  </div>
+</footer>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  "name": "설문·이벤트 허브 — 공공기관 설문·퀴즈·투표 이벤트 목록",
+  "description": "주최 기관, 마감일, 발표일, 경품, 개인정보 조건, 실제 응모 폼 링크를 정리한 목록입니다. 기계 판독용 전체 데이터는 /events.json 에 있습니다.",
+  "numberOfItems": 8,
+  "itemListOrder": "https://schema.org/ItemListOrderDescending",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "퀴즈풀고 맥북받자! 에너지정책소통센터·에너지뉴스클리핑(E2U) 홍보캠페인",
+      "url": "https://forms.gle/H2HsF2KXPA2Kn7Z8A",
+      "description": "한국에너지정보문화재단 · 맥북 네오 1명 · 에어팟 프로 3세대 2명 · 올리브영 3만원권 10명 · 메가커피 아메리카노 300명 · 마감 2026.12.17 23:59 · 발표 2026.12.18 · 상태 open"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "조세심판원 2026년 우수심판례 대국민 투표 이벤트",
+      "url": "https://form.naver.com/response/Ab8mFY6c0tH",
+      "description": "조세심판원 · 네이버페이 1만원권 100명 · 교보문고 기프트카드 5만원권 10명 · 상품권 50만원 1명 · 마감 2026.12.17 23:59 · 상태 open"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "안심패밀리 출동! GMO 완전표시제 OX퀴즈 이벤트",
+      "url": "https://link.inpock.co.kr/mfdskorea",
+      "description": "식품의약품안전처 · 편의점 모바일 상품권 5,000원권 · 60명 · 마감 2026.12.17 23:59 · 발표 2026.12.22 · 상태 open"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "김치냉장고 구매 고객 선호도 조사",
+      "url": "https://form.naver.com/response/4cZ5ybWvvti",
+      "description": "와이케이지(YKG, LG전자 인증점) · 배달의민족 5,000원권 · 100명 · 마감 2026.12.17 23:59 · 상태 open"
+    },
+    {
+      "@type": "ListItem",
+      "position": 5,
+      "name": "제45회 정책퀴즈(연말연시 이벤트)",
+      "url": "https://bukgu.gwangju.kr/policyQuizForm.es?mid=a10202140100&pq_seq=290",
+      "description": "전남광주통합특별시 북구 · 모바일 상품권 5,000원권 · 30명 추첨 · 마감 2026.12.20 23:59 · 발표 2026.12.21 · 상태 open"
+    },
+    {
+      "@type": "ListItem",
+      "position": 6,
+      "name": "2026 온맵시 캠페인 참여 이벤트(탄소중립 생활실천 운동)",
+      "url": "https://form.naver.com/response/5buXT7ddxON",
+      "description": "전남광주통합특별시 광양시 · 모바일 상품권 1만원권 · 50명 추첨 · 마감 2026.12.20 23:59 · 발표 2026.12.22 · 상태 open"
+    },
+    {
+      "@type": "ListItem",
+      "position": 7,
+      "name": "〈촉석루〉 12월호 - 진주능력시험",
+      "url": "https://form.naver.com/response/GwX92LFpW6g",
+      "description": "진주시 · 모바일 문화상품권 · 30명 · 마감 미기재 · 상태 closed"
+    },
+    {
+      "@type": "ListItem",
+      "position": 8,
+      "name": "계양산메아리 12월호 계양퀴즈",
+      "url": "https://gyeyanggu.tistory.com/1718",
+      "description": "인천광역시 계양구 · 커피 기프티콘(아메리카노 1잔) · 100명 · 마감 2026.12.15 23:59 · 발표 2027.01.04 · 상태 closed"
+    }
+  ]
+}
+</script>
+
+<script>
+(function () {
+  var KST = 'Asia/Seoul';
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
+  var rows = Array.prototype.slice.call(document.querySelectorAll('tbody tr'));
+  var grid = document.getElementById('grid');
+  var empty = document.getElementById('empty');
+  var countEl = document.getElementById('count');
+  var openStat = document.querySelector('[data-open-count]');
+  var q = document.getElementById('q');
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var filter = 'all';
+
+  function todayKST() {
+    var s = new Date().toLocaleDateString('en-CA', { timeZone: KST });
+    return s; // YYYY-MM-DD
+  }
+  function dayKST(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return null;
+    return d.toLocaleDateString('en-CA', { timeZone: KST });
+  }
+  function daysLeft(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return null;
+    var t = new Date(todayKST() + 'T00:00:00+09:00').getTime();
+    var dl = new Date(dayKST(iso) + 'T00:00:00+09:00').getTime();
+    return Math.round((dl - t) / 86400000);
+  }
+  function label(status, left) {
+    if (status === 'closed') return '마감';
+    if (status === 'sample') return '예시';
+    if (left === 0) return '오늘 마감';
+    if (left === null) return '진행 중';
+    return 'D-' + left;
+  }
+  function cls(status, left) {
+    if (status === 'closed') return 'b-closed';
+    if (status === 'sample') return 'b-sample';
+    if (left === 0) return 'b-today';
+    if (left !== null && left <= 3) return 'b-soon';
+    if (left === null) return 'b-open';
+    return 'b-dday';
+  }
+
+  // 열 때마다 마감 여부와 D-day를 다시 계산 (빌드 이후 시간이 흘러도 정확하게)
+  cards.concat(rows).forEach(function (el) {
+    var iso = el.getAttribute('data-deadline');
+    var badge = el.querySelector('[data-badge]');
+    var now = new Date();
+    var status;
+    if (iso) {
+      status = now < new Date(iso) ? 'open' : 'closed';
+    } else {
+      status = el.getAttribute('data-status') || 'open';
+    }
+    var left = iso ? daysLeft(iso) : null;
+    el.setAttribute('data-status', status);
+    if (badge) {
+      badge.textContent = label(status, left);
+      badge.className = (badge.classList.contains('t-status') ? 't-status ' : 'b ') + cls(status, left);
+    }
+  });
+
+  if (openStat) {
+    openStat.textContent = String(cards.filter(function (c) {
+      return c.getAttribute('data-status') === 'open';
+    }).length);
+  }
+
+  function matches(el) {
+    var status = el.getAttribute('data-status');
+    var type = el.getAttribute('data-type');
+    var iso = el.getAttribute('data-deadline');
+    var text = (el.getAttribute('data-search') || el.textContent || '').toLowerCase();
+    var query = q.value.trim().toLowerCase();
+    if (query && text.indexOf(query) === -1) return false;
+    if (filter === 'all') return true;
+    if (filter === 'today') return status === 'open' && iso && dayKST(iso) === todayKST();
+    if (filter === 'closed') return status === 'closed';
+    return type === filter && status !== 'closed';
+  }
+
+  function apply() {
+    var shown = 0;
+    cards.forEach(function (c) {
+      var ok = matches(c);
+      c.hidden = !ok;
+      if (ok) shown += 1;
+    });
+    empty.classList.toggle('show', shown === 0);
+    countEl.textContent = shown + '건 표시';
+  }
+
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      filter = chip.getAttribute('data-filter');
+      chips.forEach(function (c) { c.setAttribute('aria-pressed', String(c === chip)); });
+      apply();
+    });
+  });
+  q.addEventListener('input', apply);
+  apply();
+})();
+</script>
+</body>
+</html>

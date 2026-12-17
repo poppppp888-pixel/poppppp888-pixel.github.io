@@ -1,0 +1,764 @@
+#!/usr/bin/env python3
+"""설문·이벤트 허브 정적 페이지 빌드 스크립트.
+
+events.json 하나를 원본으로 index.html, robots.txt, sitemap.xml을 만듭니다.
+
+사용법:
+    python3 build.py                                  # 기본(도메인 자리표시자 사용)
+    python3 build.py --base-url https://survey.example.kr
+    python3 build.py --base-url https://survey.example.kr --site-name "설문·이벤트 허브"
+
+이벤트를 고치거나 새로 넣을 때는 events.json만 수정하고 다시 실행하면 됩니다.
+status는 저장된 값을 그대로 쓰지 않고 deadline에서 다시 계산합니다(마감이 지나면 closed).
+"""
+
+import argparse
+import datetime as dt
+import html
+import json
+import pathlib
+
+BASE_DIR = pathlib.Path(__file__).resolve().parent
+KST = dt.timezone(dt.timedelta(hours=9))
+
+TYPE_LABEL = {"quiz": "퀴즈", "survey": "설문", "vote": "투표"}
+
+
+# ---------------------------------------------------------------- 날짜 유틸
+def parse_iso(value):
+    if not value:
+        return None
+    try:
+        return dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def kst_now():
+    return dt.datetime.now(KST)
+
+
+def dday_value(deadline, now):
+    """남은 일수. 오늘 마감이면 0, 지났으면 음수."""
+    dl = parse_iso(deadline)
+    if dl is None:
+        return None
+    today = now.date()
+    return (dl.astimezone(KST).date() - today).days
+
+
+def fmt_date(value, with_time=False):
+    d = parse_iso(value) if isinstance(value, str) and "T" in str(value) else None
+    if d is None:
+        if isinstance(value, str) and value:
+            try:
+                d = dt.date.fromisoformat(value)
+            except ValueError:
+                return value
+            return f"{d.year}.{d.month:02d}.{d.day:02d}"
+        return "미기재"
+    d = d.astimezone(KST)
+    if with_time:
+        return f"{d.year}.{d.month:02d}.{d.day:02d} {d.hour:02d}:{d.minute:02d}"
+    return f"{d.year}.{d.month:02d}.{d.day:02d}"
+
+
+def weekday_ko(value):
+    d = parse_iso(value) if isinstance(value, str) and "T" in str(value) else None
+    if d is None and isinstance(value, str) and value:
+        try:
+            d = dt.datetime.fromisoformat(value)
+        except ValueError:
+            return ""
+    if d is None:
+        return ""
+    return "월화수목금토일"[d.astimezone(KST).weekday()]
+
+
+# ---------------------------------------------------------------- 상태 계산
+def resolve_status(event, now):
+    status = event.get("status", "open")
+    if status in ("sample",):
+        return status
+    deadline = parse_iso(event.get("deadline"))
+    if deadline is None:
+        return status
+    return "open" if now < deadline else "closed"
+
+
+def status_badge(event, status, dday):
+    if status == "closed":
+        return "마감", "b-closed"
+    if status == "sample":
+        return "예시", "b-sample"
+    if dday == 0:
+        return "오늘 마감", "b-today"
+    if dday is not None and dday <= 3:
+        return f"D-{dday}", "b-soon"
+    if dday is not None:
+        return f"D-{dday}", "b-dday"
+    return "진행 중", "b-open"
+
+
+def safety_badge(event):
+    safety = event.get("safety", "unknown")
+    mc = event.get("marketing_consent")
+    if safety == "safe" and mc is False:
+        return "안전 · 마케팅 동의 없음", "s-safe"
+    if safety == "caution":
+        return "주의 · 조건 확인", "s-caution"
+    if safety == "safe":
+        return "안전 · 개인정보 최소", "s-safe"
+    return "확인 필요", "s-unknown"
+
+
+def announce_text(ev):
+    if ev.get("announcement_date"):
+        return fmt_date(ev.get("announcement_date"))
+    if ev.get("announcement_note"):
+        return "공지 참조"
+    return "미기재"
+
+
+# ---------------------------------------------------------------- 렌더 조각
+def esc(value):
+    return html.escape("" if value is None else str(value), quote=True)
+
+
+def render_card(ev, status, dday, idx):
+    e = esc
+    badge_text, badge_cls = status_badge(ev, status, dday)
+    safety_text, safety_cls = safety_badge(ev)
+    apply_url = ev.get("apply_url")
+    notice_url = ev.get("notice_url")
+    search_blob = " ".join(
+        str(ev.get(k, "")) for k in ("title", "organizer", "prize", "type_label", "eligibility", "how_to")
+    )
+
+    links = []
+    if apply_url:
+        links.append(
+            f'<a class="btn btn-primary" href="{e(apply_url)}" target="_blank" rel="noopener">응모 폼 열기</a>'
+        )
+    if notice_url and notice_url != apply_url:
+        links.append(
+            f'<a class="btn" href="{e(notice_url)}" target="_blank" rel="noopener">원문 공지</a>'
+        )
+    elif notice_url and notice_url == apply_url:
+        links.append('<span class="btn btn-ghost">공지 = 응모 페이지</span>')
+
+    apply_meta = ""
+    if ev.get("apply_short_url"):
+        apply_meta += f'<p class="tiny">짧은 주소: <a href="{e(ev["apply_short_url"])}" target="_blank" rel="noopener">{e(ev["apply_short_url"])}</a></p>'
+    if ev.get("apply_note"):
+        apply_meta += f'<p class="tiny">{e(ev["apply_note"])}</p>'
+    if not apply_url:
+        apply_meta += '<p class="tiny warn">응모 폼 주소 미확보 — 원문 공지에서 확인</p>'
+
+    answer = ""
+    if ev.get("answer"):
+        answer = f'<p class="answer"><span>정답 힌트</span> {e(ev["answer"])}</p>'
+
+    notes = f'<p class="notes">{e(ev.get("notes"))}</p>' if ev.get("notes") else ""
+
+    return f"""
+      <article class="card" id="e-{e(ev['id'])}" data-type="{e(ev.get('type'))}" data-status="{status}" data-deadline="{e(ev.get('deadline') or '')}" data-search="{e(search_blob)}" aria-labelledby="t-{e(ev['id'])}">
+        <div class="card-top">
+          <span class="b b-type b-{e(ev.get('type'))}">{e(ev.get('type_label') or TYPE_LABEL.get(ev.get('type'), ''))}</span>
+          <span class="b {badge_cls}" data-badge>{badge_text}</span>
+        </div>
+        <h3 class="card-title" id="t-{e(ev['id'])}">{e(ev['title'])}</h3>
+        <p class="org">{e(ev['organizer'])}</p>
+        <dl class="facts">
+          <div><dt>마감</dt><dd><time datetime="{e(ev.get('deadline') or '')}">{fmt_date(ev.get('deadline'), True) if ev.get('deadline') else '미기재'}</time>{f" ({weekday_ko(ev.get('deadline'))})" if ev.get('deadline') else ''}<br><span class="tiny">{e(ev.get('deadline_note'))}</span></dd></div>
+          <div><dt>발표</dt><dd>{announce_text(ev)}{f" ({weekday_ko(ev.get('announcement_date'))})" if ev.get('announcement_date') else ''}<br><span class="tiny">{e(ev.get('announcement_note'))}</span></dd></div>
+          <div><dt>경품</dt><dd>{e(ev.get('prize'))}</dd></div>
+          <div><dt>대상</dt><dd>{e(ev.get('eligibility'))}</dd></div>
+        </dl>
+        <p class="safety {safety_cls}">{safety_text}</p>
+        <p class="tiny safety-note">{e(ev.get('safety_note'))}</p>
+        {answer}
+        <p class="howto"><strong>참여 방법</strong> {e(ev.get('how_to'))}</p>
+        <div class="card-links">{''.join(links)}</div>
+        {apply_meta}
+        {notes}
+        <p class="meta-line">확인 {fmt_date(ev.get('verified_at'), True) if ev.get('verified_at') else '미기재'} · 출처: {e(ev.get('source'))}</p>
+      </article>"""
+
+
+def render_row(ev, status, dday, idx):
+    e = esc
+    badge_text, badge_cls = status_badge(ev, status, dday)
+    safety_text, safety_cls = safety_badge(ev)
+    apply_cell = (
+        f'<a href="{e(ev["apply_url"])}" target="_blank" rel="noopener">폼 열기</a>'
+        if ev.get("apply_url")
+        else "미확보"
+    )
+    notice_cell = (
+        f'<a href="{e(ev["notice_url"])}" target="_blank" rel="noopener">공지</a>'
+        if ev.get("notice_url")
+        else "—"
+    )
+    return f"""
+            <tr data-type="{e(ev.get('type'))}" data-status="{status}" data-deadline="{e(ev.get('deadline') or '')}">
+              <td>{idx}</td>
+              <td class="t-title"><a href="#e-{e(ev['id'])}">{e(ev['title'])}</a></td>
+              <td>{e(ev['organizer'])}</td>
+              <td>{e(ev.get('type_label') or TYPE_LABEL.get(ev.get('type'), ''))}</td>
+              <td><time datetime="{e(ev.get('deadline') or '')}">{fmt_date(ev.get('deadline'), True) if ev.get('deadline') else '미기재'}</time></td>
+              <td>{announce_text(ev)}</td>
+              <td>{e(ev.get('prize'))}</td>
+              <td>{safety_text}</td>
+              <td><span class="t-status {badge_cls}" data-badge>{badge_text}</span></td>
+              <td>{apply_cell} · {notice_cell}</td>
+            </tr>"""
+
+
+def render_jsonld(events, statuses, base_url, site_name):
+    items = []
+    for i, ev in enumerate(events, start=1):
+        url = ev.get("apply_url") or ev.get("notice_url") or (base_url.rstrip("/") + "/#e-" + ev["id"] if base_url else "#e-" + ev["id"])
+        desc_parts = [ev.get("organizer", ""), ev.get("prize", ""), "마감 " + fmt_date(ev.get("deadline"), True)]
+        if ev.get("announcement_date"):
+            desc_parts.append("발표 " + fmt_date(ev.get("announcement_date")))
+        desc_parts.append("상태 " + statuses[i - 1])
+        items.append(
+            {
+                "@type": "ListItem",
+                "position": i,
+                "name": ev.get("title"),
+                "url": url,
+                "description": " · ".join(p for p in desc_parts if p),
+            }
+        )
+    data = {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": site_name + " — 공공기관 설문·퀴즈·투표 이벤트 목록",
+        "description": "주최 기관, 마감일, 발표일, 경품, 개인정보 조건, 실제 응모 폼 링크를 정리한 목록입니다. 기계 판독용 전체 데이터는 /events.json 에 있습니다.",
+        "numberOfItems": len(items),
+        "itemListOrder": "https://schema.org/ItemListOrderDescending",
+        "itemListElement": items,
+    }
+    return json.dumps(data, ensure_ascii=False, indent=2)
+
+
+# ---------------------------------------------------------------- 템플릿
+PAGE = """<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- ============================================================
+     ★ clue.ad 매체(소유권) 확인용 자리 — clue.ad에서 발급한 코드를
+       아래 주석을 풀고 그대로 붙여넣으세요. (정확한 meta 이름·스크립트 주소는
+       clue.ad 매체 등록 화면에서 발급되는 값을 그대로 사용)
+     ============================================================ -->
+<!-- clue.ad verification meta / script here -->
+<!-- <meta name="clue-...-verification" content="발급받은 코드"> -->
+<!-- <script async src="발급받은 스크립트 주소"></script> -->
+
+<!-- ============================================================
+     ★ Google AdSense — 광고주 계정 승인 뒤 아래 주석을 풀고 ca-pub-... 값을 채우세요.
+     ============================================================ -->
+<!-- Google AdSense here -->
+<!-- <meta name="google-adsense-account" content="ca-pub-0000000000000000"> -->
+<!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-0000000000000000" crossorigin="anonymous"></script> -->
+
+<title>__TITLE__</title>
+<meta name="description" content="__DESC__">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="__SITE_NAME__">
+<link rel="canonical" href="__CANONICAL__">
+<link rel="alternate" type="application/json" href="events.json" title="전체 이벤트 데이터(JSON)">
+<link rel="alternate" href="llms.txt" title="AI 에이전트용 안내">
+<meta property="og:type" content="website">
+<meta property="og:title" content="__TITLE__">
+<meta property="og:description" content="__DESC__">
+<meta property="og:url" content="__CANONICAL__">
+<meta property="og:locale" content="ko_KR">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%93%8B%3C/text%3E%3C/svg%3E">
+
+<style>
+:root{
+  --bg:#f7f8fa; --surface:#ffffff; --line:#e3e6ea; --text:#16181d; --muted:#5b6472;
+  --accent:#1f5eff; --accent-soft:#eaf0ff;
+  --green:#0a7d4a; --green-soft:#e7f6ee;
+  --amber:#8a5a00; --amber-soft:#fdf3dd;
+  --red:#b42318; --red-soft:#fdeceb;
+  --gray:#5b6472; --gray-soft:#eef0f3;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f1216; --surface:#171b21; --line:#2a313b; --text:#e9edf3; --muted:#9aa4b2;
+    --accent:#7aa2ff; --accent-soft:#1b2640;
+    --green:#68d391; --green-soft:#16281f;
+    --amber:#f0c674; --amber-soft:#2a2213;
+    --red:#ff8a80; --red-soft:#2c1717;
+    --gray:#9aa4b2; --gray-soft:#222933;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",Roboto,sans-serif;line-height:1.55;font-size:16px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:8px;top:8px;background:var(--surface);padding:8px 12px;border:1px solid var(--line);border-radius:8px;z-index:99}
+
+header.site{background:var(--surface);border-bottom:1px solid var(--line)}
+.site-inner{padding:26px 18px 22px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
+.brand{display:flex;gap:12px;align-items:center}
+.brand .logo{font-size:30px;line-height:1}
+h1{font-size:1.5rem;margin:0 0 2px}
+.tagline{margin:0;color:var(--muted);font-size:.92rem}
+.site-stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.85rem;color:var(--muted)}
+.stat b{color:var(--text)}
+.site-nav{margin-left:auto;display:flex;gap:14px;font-size:.9rem;flex-wrap:wrap}
+
+.controls{position:sticky;top:0;z-index:5;background:var(--bg);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 0}
+.controls-inner{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input[type=search]{flex:1 1 240px;min-width:180px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font-size:.95rem}
+input[type=search]:focus{outline:2px solid var(--accent);outline-offset:1px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 14px;font-size:.88rem;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.count{color:var(--muted);font-size:.85rem;margin-left:auto}
+
+main{padding:22px 0 40px}
+h2{font-size:1.15rem;margin:26px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:8px}
+.card:hover{box-shadow:0 6px 20px rgba(15,20,30,.07)}
+.card-top{display:flex;gap:6px;flex-wrap:wrap}
+.b{font-size:.78rem;border-radius:999px;padding:3px 10px;font-weight:600;white-space:nowrap}
+.b-type{background:var(--accent-soft);color:var(--accent)}
+.b-quiz{background:#eef0ff;color:#3730a3}
+.b-survey{background:#e6f7f5;color:#0f6b5f}
+.b-vote{background:#fff2e0;color:#8a4b00}
+.b-dday{background:var(--gray-soft);color:var(--gray)}
+.b-soon{background:var(--amber-soft);color:var(--amber)}
+.b-today{background:var(--red-soft);color:var(--red)}
+.b-open{background:var(--green-soft);color:var(--green)}
+.b-closed{background:var(--gray-soft);color:var(--gray)}
+.b-sample{background:var(--gray-soft);color:var(--gray)}
+.card[hidden]{display:none}
+.card[data-status=closed]{opacity:.72}
+.card[data-status=closed] .card-title a{color:var(--muted)}
+.card-title{font-size:1.04rem;margin:2px 0 0;line-height:1.35}
+.card-title a{color:var(--text)}
+.org{margin:0;color:var(--muted);font-size:.88rem}
+.facts{margin:4px 0 0;display:grid;gap:6px}
+.facts dt{font-size:.74rem;text-transform:none;letter-spacing:.02em;color:var(--muted);font-weight:700}
+.facts dd{margin:0;font-size:.92rem}
+.facts>div{display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:start}
+.tiny{font-size:.78rem;color:var(--muted);margin:2px 0 0}
+.tiny.warn{color:var(--amber)}
+.safety{font-size:.8rem;font-weight:700;border-radius:8px;padding:6px 10px;margin:6px 0 0}
+.s-safe{background:var(--green-soft);color:var(--green)}
+.s-caution{background:var(--amber-soft);color:var(--amber)}
+.s-unknown{background:var(--gray-soft);color:var(--gray)}
+.safety-note{margin:2px 0 0}
+.answer{background:var(--accent-soft);color:var(--text);border-radius:8px;padding:7px 10px;margin:6px 0 0;font-size:.88rem}
+.answer span{font-weight:700;color:var(--accent);margin-right:6px}
+.howto{font-size:.86rem;margin:6px 0 0;color:var(--text)}
+.card-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:10px}
+.btn{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:.88rem;color:var(--text);background:var(--surface)}
+.btn:hover{text-decoration:none;border-color:var(--accent)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn-primary:hover{filter:brightness(1.05)}
+.btn-ghost{color:var(--muted);background:transparent}
+.meta-line{font-size:.74rem;color:var(--muted);margin:6px 0 0;border-top:1px dashed var(--line);padding-top:6px}
+
+.ad-slot{border:1px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--muted);font-size:.82rem;background:var(--surface);margin:16px 0}
+
+.table-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+table{border-collapse:collapse;width:100%;font-size:.86rem;min-width:900px}
+caption{text-align:left;padding:12px 14px;color:var(--muted);font-size:.84rem}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+thead th{background:var(--bg);font-size:.78rem;color:var(--muted);position:sticky;top:0}
+tbody tr:last-child td{border-bottom:none}
+.t-status{font-weight:700}
+.t-title a{color:var(--text)}
+
+.ai-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.ai-box code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.86em}
+.ai-box ul{margin:8px 0 0;padding-left:20px}
+.ai-box li{margin:4px 0;font-size:.9rem}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;font-size:.82rem;margin:10px 0 0}
+
+footer.site{border-top:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:.82rem;padding:20px 0 28px}
+footer.site p{margin:4px 0}
+.empty{display:none;background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius);padding:28px;text-align:center;color:var(--muted)}
+.empty.show{display:block}
+@media (max-width:560px){
+  h1{font-size:1.25rem}
+  .facts>div{grid-template-columns:56px 1fr}
+  .site-inner{padding:20px 16px 16px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#events">목록으로 바로 가기</a>
+
+<header class="site">
+  <div class="wrap site-inner">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">📋</span>
+      <div>
+        <h1>__SITE_NAME__</h1>
+        <p class="tagline">__TAGLINE__</p>
+      </div>
+    </div>
+    <div class="site-stats" aria-label="현황">
+      <span class="stat">전체 <b>__COUNT__</b>건</span>
+      <span class="stat">진행 중 <b data-open-count>__OPEN_COUNT__</b>건</span>
+      <span class="stat">기준 __DATA_DATE__</span>
+    </div>
+    <nav class="site-nav" aria-label="데이터 링크">
+      <a href="events.json">events.json</a>
+      <a href="llms.txt">llms.txt</a>
+      <a href="#all-events">표로 보기</a>
+    </nav>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="wrap controls-inner">
+    <label class="skip" for="q">검색</label>
+    <input id="q" type="search" placeholder="기관·이벤트명·경품으로 검색 (예: 북구, 상품권)" autocomplete="off">
+    <div class="chips" role="group" aria-label="필터">
+      <button class="chip" type="button" data-filter="all" aria-pressed="true">전체</button>
+      <button class="chip" type="button" data-filter="today" aria-pressed="false">오늘 마감</button>
+      <button class="chip" type="button" data-filter="quiz" aria-pressed="false">퀴즈</button>
+      <button class="chip" type="button" data-filter="survey" aria-pressed="false">설문</button>
+      <button class="chip" type="button" data-filter="vote" aria-pressed="false">투표</button>
+      <button class="chip" type="button" data-filter="closed" aria-pressed="false">마감됨</button>
+    </div>
+    <span class="count" id="count" aria-live="polite">__COUNT__건 표시</span>
+  </div>
+</div>
+
+<main class="wrap" id="events">
+  <!-- 광고 슬롯 1: 애드센스 반응형 광고 단위를 넣는 자리 -->
+  <aside class="ad-slot" aria-label="광고 영역">
+    <!-- 광고 코드 삽입 위치 (AdSense 광고 단위 / clue.ad 스크립트) -->
+    광고 영역 — 광고 코드를 넣으면 여기에 표시됩니다.
+  </aside>
+
+  <h2>진행 중·최근 마감 이벤트 __COUNT__건</h2>
+  <p class="tiny">마감일·발표일은 주최 기관 공지 기준입니다. D-day는 이 페이지를 열 때마다 자동으로 다시 계산됩니다.</p>
+
+  <div class="grid" id="grid">
+__CARDS__
+  </div>
+  <div class="empty" id="empty">조건에 맞는 이벤트가 없습니다. 필터를 바꾸거나 검색어를 지워 보세요.</div>
+
+  <h2 id="all-events">전체 목록 (표)</h2>
+  <p class="tiny">스크립트를 실행하지 않는 크롤러·에이전트도 이 표와 아래 JSON-LD, 그리고 <a href="events.json">events.json</a>에서 같은 내용을 읽을 수 있습니다.</p>
+  <div class="table-wrap">
+    <table>
+      <caption>__SITE_NAME__ — 공공기관 설문·퀴즈·투표 이벤트 __COUNT__건 (기준 __DATA_DATE__)</caption>
+      <thead>
+        <tr>
+          <th scope="col">#</th>
+          <th scope="col">이벤트</th>
+          <th scope="col">주최 기관</th>
+          <th scope="col">형태</th>
+          <th scope="col">마감</th>
+          <th scope="col">발표</th>
+          <th scope="col">경품</th>
+          <th scope="col">안전·동의</th>
+          <th scope="col">상태</th>
+          <th scope="col">링크</th>
+        </tr>
+      </thead>
+      <tbody>
+__ROWS__
+      </tbody>
+    </table>
+  </div>
+
+  <h2>AI 에이전트용</h2>
+  <div class="ai-box">
+    <p style="margin:0">이 사이트는 AI 크롤러·에이전트의 접근을 환영합니다. 사람이 보는 화면과 같은 데이터를 기계가 바로 읽을 수 있는 형태로 함께 제공합니다.</p>
+    <ul>
+      <li><a href="events.json"><code>/events.json</code></a> — 전체 이벤트 구조화 데이터(제목·주최·마감·발표·경품·안전 조건·응모 폼·공지 URL)</li>
+      <li><a href="llms.txt"><code>/llms.txt</code></a> — 사이트 구조와 인용 규칙 안내</li>
+      <li><a href="robots.txt"><code>/robots.txt</code></a> — 전체 허용(<code>Allow: /</code>)</li>
+      <li>이 문서의 <code>&lt;script type="application/ld+json"&gt;</code>에 목록 요약(ItemList)이 들어 있습니다.</li>
+    </ul>
+    <pre><code>curl -s __BASE_URL__/events.json | jq '.events[] | {title, organizer, deadline, status}'</code></pre>
+    <p class="tiny">인용할 때는 출처(이 사이트 이름과 URL)와 원문 공지 링크를 함께 표기해 주세요. 최종 조건은 항상 원문 공지가 우선합니다.</p>
+  </div>
+
+  <!-- 광고 슬롯 2: 목록 아래 광고 단위 -->
+  <aside class="ad-slot" aria-label="광고 영역">
+    <!-- 광고 코드 삽입 위치 (AdSense 광고 단위 / clue.ad 스크립트) -->
+    광고 영역 — 광고 코드를 넣으면 여기에 표시됩니다.
+  </aside>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <p><strong>__SITE_NAME__</strong> — __TAGLINE__</p>
+    <p>데이터 기준 __DATA_DATE__ · 생성 __GENERATED_AT__ · 이벤트 __COUNT__건(진행 중 __OPEN_COUNT__건)</p>
+    <p>__DISCLAIMER__</p>
+    <p>__LICENSE__</p>
+  </div>
+</footer>
+
+<script type="application/ld+json">
+__JSONLD__
+</script>
+
+<script>
+(function () {
+  var KST = 'Asia/Seoul';
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
+  var rows = Array.prototype.slice.call(document.querySelectorAll('tbody tr'));
+  var grid = document.getElementById('grid');
+  var empty = document.getElementById('empty');
+  var countEl = document.getElementById('count');
+  var openStat = document.querySelector('[data-open-count]');
+  var q = document.getElementById('q');
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var filter = 'all';
+
+  function todayKST() {
+    var s = new Date().toLocaleDateString('en-CA', { timeZone: KST });
+    return s; // YYYY-MM-DD
+  }
+  function dayKST(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return null;
+    return d.toLocaleDateString('en-CA', { timeZone: KST });
+  }
+  function daysLeft(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return null;
+    var t = new Date(todayKST() + 'T00:00:00+09:00').getTime();
+    var dl = new Date(dayKST(iso) + 'T00:00:00+09:00').getTime();
+    return Math.round((dl - t) / 86400000);
+  }
+  function label(status, left) {
+    if (status === 'closed') return '마감';
+    if (status === 'sample') return '예시';
+    if (left === 0) return '오늘 마감';
+    if (left === null) return '진행 중';
+    return 'D-' + left;
+  }
+  function cls(status, left) {
+    if (status === 'closed') return 'b-closed';
+    if (status === 'sample') return 'b-sample';
+    if (left === 0) return 'b-today';
+    if (left !== null && left <= 3) return 'b-soon';
+    if (left === null) return 'b-open';
+    return 'b-dday';
+  }
+
+  // 열 때마다 마감 여부와 D-day를 다시 계산 (빌드 이후 시간이 흘러도 정확하게)
+  cards.concat(rows).forEach(function (el) {
+    var iso = el.getAttribute('data-deadline');
+    var badge = el.querySelector('[data-badge]');
+    var now = new Date();
+    var status;
+    if (iso) {
+      status = now < new Date(iso) ? 'open' : 'closed';
+    } else {
+      status = el.getAttribute('data-status') || 'open';
+    }
+    var left = iso ? daysLeft(iso) : null;
+    el.setAttribute('data-status', status);
+    if (badge) {
+      badge.textContent = label(status, left);
+      badge.className = (badge.classList.contains('t-status') ? 't-status ' : 'b ') + cls(status, left);
+    }
+  });
+
+  if (openStat) {
+    openStat.textContent = String(cards.filter(function (c) {
+      return c.getAttribute('data-status') === 'open';
+    }).length);
+  }
+
+  function matches(el) {
+    var status = el.getAttribute('data-status');
+    var type = el.getAttribute('data-type');
+    var iso = el.getAttribute('data-deadline');
+    var text = (el.getAttribute('data-search') || el.textContent || '').toLowerCase();
+    var query = q.value.trim().toLowerCase();
+    if (query && text.indexOf(query) === -1) return false;
+    if (filter === 'all') return true;
+    if (filter === 'today') return status === 'open' && iso && dayKST(iso) === todayKST();
+    if (filter === 'closed') return status === 'closed';
+    return type === filter && status !== 'closed';
+  }
+
+  function apply() {
+    var shown = 0;
+    cards.forEach(function (c) {
+      var ok = matches(c);
+      c.hidden = !ok;
+      if (ok) shown += 1;
+    });
+    empty.classList.toggle('show', shown === 0);
+    countEl.textContent = shown + '건 표시';
+  }
+
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      filter = chip.getAttribute('data-filter');
+      chips.forEach(function (c) { c.setAttribute('aria-pressed', String(c === chip)); });
+      apply();
+    });
+  });
+  q.addEventListener('input', apply);
+  apply();
+})();
+</script>
+</body>
+</html>
+"""
+
+
+def build(base_url, site_name_override=None):
+    data = json.loads((BASE_DIR / "events.json").read_text(encoding="utf-8"))
+    site = data["site"]
+    now = kst_now()
+
+    site_name = site_name_override or site["name"]
+    events = data["events"]
+    for ev in events:
+        ev["_status"] = resolve_status(ev, now)
+
+    # 진행 중은 마감 임박순, 지난 이벤트는 최근 마감순으로 뒤에
+    def sort_key(e):
+        dl = parse_iso(e.get("deadline"))
+        ts = dl.timestamp() if dl else 4_102_444_800  # 2100-01-01
+        return (0, ts) if e["_status"] == "open" else (1, -ts)
+
+    events.sort(key=sort_key)
+    statuses = [ev["_status"] for ev in events]
+
+    cards = "".join(
+        render_card(ev, ev["_status"], dday_value(ev.get("deadline"), now), i)
+        for i, ev in enumerate(events, start=1)
+    )
+    rows = "".join(
+        render_row(ev, ev["_status"], dday_value(ev.get("deadline"), now), i)
+        for i, ev in enumerate(events, start=1)
+    )
+    open_count = sum(1 for s in statuses if s == "open")
+    canonical = (base_url.rstrip("/") + "/") if base_url else ""
+
+    page = (
+        PAGE.replace("__CARDS__", cards)
+        .replace("__ROWS__", rows)
+        .replace("__JSONLD__", render_jsonld(events, statuses, base_url, site_name))
+        .replace("__SITE_NAME__", esc(site_name))
+        .replace("__TAGLINE__", esc(site["tagline"]))
+        .replace("__TITLE__", esc(f"{site_name} — 공공기관 설문·퀴즈·투표 이벤트 목록"))
+        .replace("__DESC__", esc(site["description"]))
+        .replace("__CANONICAL__", esc(canonical))
+        .replace("__BASE_URL__", esc(base_url.rstrip("/") if base_url else "https://내-도메인"))
+        .replace("__COUNT__", str(len(events)))
+        .replace("__OPEN_COUNT__", str(open_count))
+        .replace("__DATA_DATE__", fmt_date(site.get("data_verified_at"), True))
+        .replace("__GENERATED_AT__", fmt_date(site.get("generated_at"), True))
+        .replace("__DISCLAIMER__", esc(site.get("disclaimer")))
+        .replace("__LICENSE__", esc(site.get("license")))
+    )
+    (BASE_DIR / "index.html").write_text(page, encoding="utf-8")
+
+    robots = """# 설문·이벤트 허브 — 크롤러 정책
+# 사람과 AI 에이전트 모두의 접근을 환영합니다. 전체 목록은 /events.json 에 있습니다.
+
+User-agent: *
+Allow: /
+
+# AI 크롤러·에이전트 명시 허용
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: Yeti
+Allow: /
+
+User-agent: Bytespider
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+User-agent: cohere-ai
+Allow: /
+
+User-agent: Amazonbot
+Allow: /
+
+User-agent: meta-externalagent
+Allow: /
+"""
+    if base_url:
+        robots += f"\nSitemap: {base_url.rstrip('/')}/sitemap.xml\n"
+    (BASE_DIR / "robots.txt").write_text(robots, encoding="utf-8")
+
+    if base_url:
+        urls = []
+        for loc in ["", "events.json"]:
+            urls.append(f"  <url><loc>{base_url.rstrip('/')}/{loc}</loc></url>")
+        sitemap = (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + "\n".join(urls)
+            + "\n</urlset>\n"
+        )
+        (BASE_DIR / "sitemap.xml").write_text(sitemap, encoding="utf-8")
+
+    print(f"빌드 완료: 이벤트 {len(events)}건 (진행 중 {open_count}건)")
+    print(f"  index.html  {len(page):,} bytes")
+    print(f"  robots.txt  {'sitemap 포함' if base_url else '도메인 미지정 — Sitemap 줄 생략'}")
+    if base_url:
+        print("  sitemap.xml 생성")
+    else:
+        print("  sitemap.xml 생략 (--base-url 을 주면 생성)")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description="설문·이벤트 허브 정적 페이지 빌드")
+    ap.add_argument("--base-url", default="", help="사이트가 올라갈 주소 (예: https://survey.example.kr)")
+    ap.add_argument("--site-name", default="", help="사이트 이름 바꾸기")
+    args = ap.parse_args()
+    build(args.base_url, args.site_name or None)
