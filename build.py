@@ -470,6 +470,7 @@ footer.site p{margin:4px 0}
     <div class="chips" role="group" aria-label="필터">
       <button class="chip" type="button" data-filter="all" aria-pressed="true">전체</button>
       <button class="chip" type="button" data-filter="today" aria-pressed="false">오늘 마감</button>
+      <button class="chip" type="button" data-filter="soon" aria-pressed="false">D-3~5</button>
       <button class="chip" type="button" data-filter="quiz" aria-pressed="false">퀴즈</button>
       <button class="chip" type="button" data-filter="survey" aria-pressed="false">설문</button>
       <button class="chip" type="button" data-filter="vote" aria-pressed="false">투표</button>
@@ -625,6 +626,7 @@ __JSONLD__
     if (query && text.indexOf(query) === -1) return false;
     if (filter === 'all') return true;
     if (filter === 'today') return status === 'open' && iso && dayKST(iso) === todayKST();
+    if (filter === 'soon') { var left = iso ? daysLeft(iso) : null; return status === 'open' && left !== null && left >= 3 && left <= 5; }
     if (filter === 'closed') return status === 'closed';
     return type === filter && status !== 'closed';
   }
