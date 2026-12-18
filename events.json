@@ -252,20 +252,24 @@
    "eligibility": "대한민국 국민 누구나 (지역 제한 없음)",
    "how_to": "구글폼에서 명칭 변경 찬반·의견 응답 후 참여자 정보 입력",
    "answer": null,
-   "personal_info": [],
-   "marketing_consent": "unknown",
+   "personal_info": [
+    "성함",
+    "연락처",
+    "거주 읍·면·동"
+   ],
+   "marketing_consent": false,
    "sns_required": false,
    "login_required": false,
    "photo_required": false,
-   "safety": "unknown",
-   "safety_note": "개인정보는 이벤트 종료 6개월 후 폐기 안내만 확인됐고, 구체적 수집 항목·마케팅 동의는 폼 뒷부분이라 확인하지 못했습니다.",
+   "safety": "safe",
+   "safety_note": "2026-12-18 구글폼 확인: 개인정보는 당첨자 선정·이벤트 진행을 위해 사용되고 종료 6개월 후 폐기. 마케팅·제3자 제공 없음. 수집 항목은 성함·연락처·거주 읍·면·동.",
    "apply_url": "https://forms.gle/344j7YEDPpdFkzAeA",
    "apply_note": "남원시 공지에 연결된 구글폼입니다.",
    "notice_url": "https://www.namwon.go.kr/board/post/view.do?boardUid=ff8080818ea1b850018ea1e3e9ad0081&menuUid=ff8080818e3beff0018e4075e410006e&postUid=9be51b0fa25f065701a2637d74745cf5",
    "notice_note": "남원시 누리집 공지(건설과, 2026-12-11 등록)입니다.",
    "source": "남원시 누리집 공지·응모 폼 직접 확인",
-   "verified_at": "2026-12-18T07:51:27+09:00",
-   "notes": "'남원IC'를 '남원 광한루IC'로 바꾸는 방안에 대한 찬반 의견 수렴입니다."
+   "verified_at": "2026-12-18T12:09:00+09:00",
+   "notes": "'남원IC'를 '남원 광한루IC'로 바꾸는 방안에 대한 찬반 의견 수렴입니다. 2026-12-18 폼 전체 문항 확인 완료."
   },
   {
    "id": "daegu-bohun-vote-2026",
@@ -289,17 +293,17 @@
    ],
    "marketing_consent": false,
    "sns_required": false,
-   "login_required": false,
+   "login_required": true,
    "photo_required": false,
    "safety": "caution",
-   "safety_note": "개인정보 제3자 제공 동의가 필요하고, 이름과 연락처 명의가 일치해야 경품 발송이 됩니다. 보유기간은 이벤트 종료 후 3일입니다.",
+   "safety_note": "개인정보 제3자 제공 동의가 필요하고, 이름과 연락처 명의가 일치해야 경품 발송이 됩니다. 보유기간은 이벤트 종료 후 3일입니다. 2026-12-18 확인: 비로그인 상태에서 '투표하기'를 누르면 국민생각함 로그인 안내가 뜨며, 로그인 후에만 참여할 수 있습니다.",
    "apply_url": "https://www.epeople.go.kr/nep/thk/vote/selectVoteDetailPage.npaid?ideaRegNo=1AE-2612-0000579",
    "apply_note": "국민생각함 투표 페이지에서 바로 참여합니다.",
    "notice_url": "https://www.epeople.go.kr/nep/thk/vote/selectVoteDetailPage.npaid?ideaRegNo=1AE-2612-0000579",
    "notice_note": "국민생각함 공지·투표 페이지입니다.",
    "source": "국민생각함 페이지 직접 확인",
-   "verified_at": "2026-12-18T07:51:27+09:00",
-   "notes": "당첨 인원이 5명으로 적습니다."
+   "verified_at": "2026-12-18T12:09:00+09:00",
+   "notes": "당첨 인원이 5명으로 적습니다. 2026-12-18 확인: 국민생각함 로그인 필요."
   },
   {
    "id": "mofa-opendata-survey-2026",
