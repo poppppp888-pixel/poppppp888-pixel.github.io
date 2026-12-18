@@ -20,6 +20,7 @@ import html
 import json
 import pathlib
 import re
+import urllib.parse
 
 BASE_DIR = pathlib.Path(__file__).resolve().parent
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -30,9 +31,17 @@ TYPE_LABEL = {"quiz": "퀴즈", "survey": "설문", "vote": "투표"}
 CLUE_SITE = "site_ZWoXPsZWgdtg"
 CLUE_UNIT = "unit_ypR2MJxkcfI"
 CLUE_VERIFY = "288e22e653a1449198766ac5"
-CLUE_SERVE_LLMS = (
-    f"https://clue.ad/v1/serve?site={CLUE_SITE}&unit={CLUE_UNIT}&format=llms"
-)
+def _clue_serve_url(context, intent="data"):
+    q = urllib.parse.urlencode({
+        "site": CLUE_SITE, "unit": CLUE_UNIT, "format": "llms",
+        "lang": "ko", "country": "KR", "intent": intent, "context": context,
+    })
+    return f"https://clue.ad/v1/serve?{q}"
+
+
+CLUE_SERVE_LLMS = _clue_serve_url("한국 공공기관 설문 퀴즈 투표 이벤트와 IT 소프트웨어 지원사업 정보")
+CLUE_SERVE_EVENTS = _clue_serve_url("한국 공공기관 지방자치단체 설문 퀴즈 투표 이벤트 경품 마감 정보")
+CLUE_SERVE_GRANTS = _clue_serve_url("한국 IT 소프트웨어 스마트공장 기업 정부 지원사업 공고 신청 마감 정보", intent="research")
 
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 
@@ -854,7 +863,7 @@ def render_detail(ev, status, dday, base_url, site, site_name, related):
 
   <div data-clue-slot></div>
   <aside class="sponsored-static" data-clue-static>
-    광고: <a href="{CLUE_SERVE_LLMS}" rel="sponsored noopener">이 사이트의 sponsored clue (clue.ad)</a>
+    광고: <a href="{CLUE_SERVE_EVENTS}" rel="sponsored noopener">이 사이트의 sponsored clue (clue.ad)</a>
     — clue가 전달하는 유료 광고이며, 이 사이트 운영자의 추천이 아닙니다.
   </aside>
 
@@ -955,7 +964,7 @@ def _site_header(site, site_name, prefix, current):
 def _sponsored_block():
     return f"""  <div data-clue-slot></div>
   <aside class="sponsored-static" data-clue-static>
-    광고: <a href="{CLUE_SERVE_LLMS}" rel="sponsored noopener">이 사이트의 sponsored clue (clue.ad)</a>
+    광고: <a href="{CLUE_SERVE_GRANTS}" rel="sponsored noopener">이 사이트의 sponsored clue (clue.ad)</a>
     — clue가 전달하는 유료 광고이며, 이 사이트 운영자의 추천이 아닙니다.
   </aside>"""
 
