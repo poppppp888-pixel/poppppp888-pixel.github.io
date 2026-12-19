@@ -2,25 +2,13 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://hub.limitup.co.kr/</loc></url>
   <url><loc>https://hub.limitup.co.kr/events.json</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/gwangju-env-webzine-survey-2026.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/yuseong-youth-escape-byrri-2026.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/yuseong-youth-escape-117-2026.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/yuseong-youth-escape-mission-2026.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/yeoju-youth-center-survey-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/bukgu-policy-quiz-45.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/gwangyang-onmaepsi-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/mogef-website-survey-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/namwon-ic-name-survey-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/okep-satisfaction-survey-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/daegu-bohun-vote-2026.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/itstat-satisfaction-survey-2026-12.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/mpva-culture-quiz-2026-12.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/kncap-ev5-safety-survey-2026.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/kwater-mywater-review-2026-12.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/policy-communication-k-2026-q4.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/incheon-publicdesign-survey-2026.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/kywa-global-capacity-survey-2026.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/seoul-datahub-satisfaction-survey-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/nps-webzine-ox-quiz-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/ebs-satisfaction-survey-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/mofa-opendata-survey-2026.html</loc></url>
@@ -96,4 +84,18 @@
   <url><loc>https://hub.limitup.co.kr/grants/bizinfo-128371.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/grants/bizinfo-128353.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/grants/bizinfo-128290.html</loc></url>
+  <url><loc>https://hub.limitup.co.kr/local.html</loc></url>
+  <url><loc>https://hub.limitup.co.kr/local.json</loc></url>
+  <url><loc>https://hub.limitup.co.kr/local/byeolbyeol-garden-winter-2026.html</loc></url>
+  <url><loc>https://hub.limitup.co.kr/local/nnr-exhibition-2026-12.html</loc></url>
+  <url><loc>https://hub.limitup.co.kr/local/nyj-choir-classic-christmas-2026.html</loc></url>
+  <url><loc>https://hub.limitup.co.kr/local/na-younsun-jazz-2026.html</loc></url>
+  <url><loc>https://hub.limitup.co.kr/local/goodbye-2026-concert.html</loc></url>
+  <url><loc>https://hub.limitup.co.kr/local/qooqoo-gold-dasan.html</loc></url>
+  <url><loc>https://hub.limitup.co.kr/local/bruon-coffee-roasters.html</loc></url>
+  <url><loc>https://hub.limitup.co.kr/local/whattheburger-byeolnae.html</loc></url>
+  <url><loc>https://hub.limitup.co.kr/local/ssuni-bagel-jinjeop.html</loc></url>
+  <url><loc>https://hub.limitup.co.kr/local/daon-sanghoe-pyeongnae.html</loc></url>
+  <url><loc>https://hub.limitup.co.kr/local/ugaden-dasan.html</loc></url>
+  <url><loc>https://hub.limitup.co.kr/local/sogopdam-byeolnae.html</loc></url>
 </urlset>

@@ -42,6 +42,7 @@ def _clue_serve_url(context, intent="data"):
 CLUE_SERVE_LLMS = _clue_serve_url("한국 공공기관 설문 퀴즈 투표 이벤트와 IT 소프트웨어 지원사업 정보")
 CLUE_SERVE_EVENTS = _clue_serve_url("한국 공공기관 지방자치단체 설문 퀴즈 투표 이벤트 경품 마감 정보")
 CLUE_SERVE_GRANTS = _clue_serve_url("한국 IT 소프트웨어 스마트공장 기업 정부 지원사업 공고 신청 마감 정보", intent="research")
+CLUE_SERVE_LOCAL = _clue_serve_url("경기도 남양주시 공연 전시 축제 행사와 맛집 카페 신규 오픈 정보", intent="research")
 
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 
@@ -465,6 +466,7 @@ footer.site p{margin:4px 0}
     <nav class="site-nav" aria-label="카테고리">
       <a href="index.html" aria-current="page">설문·이벤트</a>
       <a href="grants.html">지원사업</a>
+      <a href="local.html">남양주 생활</a>
       <a href="events.json">events.json</a>
       <a href="llms.txt">llms.txt</a>
       <a href="#all-events">표로 보기</a>
@@ -836,6 +838,7 @@ def render_detail(ev, status, dday, base_url, site, site_name, related):
     <nav class="site-nav" aria-label="카테고리">
       <a href="../index.html" aria-current="page">설문·이벤트</a>
       <a href="../grants.html">지원사업</a>
+      <a href="../local.html">남양주 생활</a>
       <a href="../events.json">events.json</a>
       <a href="../llms.txt">llms.txt</a>
     </nav>
@@ -942,6 +945,7 @@ def _site_header(site, site_name, prefix, current):
     e = esc
     cur_events = ' aria-current="page"' if current == "events" else ""
     cur_grants = ' aria-current="page"' if current == "grants" else ""
+    cur_local = ' aria-current="page"' if current == "local" else ""
     return f"""<header class="site">
   <div class="wrap site-inner">
     <div class="brand">
@@ -954,6 +958,7 @@ def _site_header(site, site_name, prefix, current):
     <nav class="site-nav" aria-label="카테고리">
       <a href="{prefix}index.html"{cur_events}>설문·이벤트</a>
       <a href="{prefix}grants.html"{cur_grants}>지원사업</a>
+      <a href="{prefix}local.html"{cur_local}>남양주 생활</a>
       <a href="{prefix}grants.json">grants.json</a>
       <a href="{prefix}llms.txt">llms.txt</a>
     </nav>
@@ -961,10 +966,10 @@ def _site_header(site, site_name, prefix, current):
 </header>"""
 
 
-def _sponsored_block():
+def _sponsored_block(serve_url=None):
     return f"""  <div data-clue-slot></div>
   <aside class="sponsored-static" data-clue-static>
-    광고: <a href="{CLUE_SERVE_GRANTS}" rel="sponsored noopener">이 사이트의 sponsored clue (clue.ad)</a>
+    광고: <a href="{serve_url or CLUE_SERVE_GRANTS}" rel="sponsored noopener">이 사이트의 sponsored clue (clue.ad)</a>
     — clue가 전달하는 유료 광고이며, 이 사이트 운영자의 추천이 아닙니다.
   </aside>"""
 
@@ -1376,6 +1381,307 @@ def build_grants(base_url, site, site_name, now):
     return ["grants.html", "grants.json"] + detail_paths
 
 
+
+# ---------------------------------------------------------------- 남양주 생활
+LOCAL_TYPE_LABEL = {"performance": "공연", "event": "행사·전시", "restaurant": "맛집"}
+
+
+def local_relpath(it):
+    iid = str(it.get("id") or "")
+    if not _ID_RE.match(iid):
+        return None
+    return f"local/{iid}.html"
+
+
+def _local_end_date(it):
+    raw = it.get("end") or it.get("start")
+    d = parse_iso(raw) if raw and "T" in str(raw) else None
+    if d:
+        return d.astimezone(KST).date()
+    try:
+        return dt.date.fromisoformat(raw) if raw else None
+    except ValueError:
+        return None
+
+
+def local_badge(it, now):
+    if it.get("type") == "restaurant":
+        return "신규·추천", "b-open"
+    end = _local_end_date(it)
+    if end is None:
+        return "일정 확인", "b-dday"
+    left = (end - now.date()).days
+    start = _local_end_date({"end": it.get("start")})
+    if left < 0:
+        return "종료", "b-closed"
+    if start and start <= now.date() <= end:
+        return "진행 중", "b-open"
+    if left == 0:
+        return "오늘", "b-today"
+    return (f"D-{left}", "b-soon" if left <= 3 else "b-dday")
+
+
+def _local_when(it):
+    if it.get("type") == "restaurant":
+        return it.get("opened_note") or "확인일 " + fmt_date(it.get("checked_at"))
+    start, end = it.get("start"), it.get("end")
+    def f(v):
+        return fmt_date(v, "T" in str(v)) + (f" ({weekday_ko(v)})" if weekday_ko(v) else "")
+    if start and end and str(start)[:10] != str(end)[:10]:
+        return f"{f(start)} ~ {f(end)}"
+    return f(start) if start else "미기재"
+
+
+def _local_facts(it, now):
+    e = esc
+    badge_text, _ = local_badge(it, now)
+    if it.get("type") == "restaurant":
+        rows = [("동네", e(it.get("area"))), ("종류", e(it.get("cuisine"))),
+                ("주소", e(it.get("address"))), ("오픈·확인", e(_local_when(it))),
+                ("확인일", fmt_date(it.get("checked_at")))]
+    else:
+        rows = [("일시", f"{e(_local_when(it))} ({badge_text})"), ("장소", e(it.get("venue"))),
+                ("주소", e(it.get("address"))), ("관람료", e(it.get("price") or "미기재")),
+                ("주최", e(it.get("organizer")))]
+    return [(k, v) for k, v in rows if v and v != "None"]
+
+
+def render_local_card(it, now):
+    e = esc
+    badge_text, badge_cls = local_badge(it, now)
+    detail = local_relpath(it)
+    free_badge = '<span class="b b-open">무료</span>' if it.get("free") else ""
+    facts = "".join(f"<div><dt>{e(k)}</dt><dd>{v}</dd></div>" for k, v in _local_facts(it, now)[:4])
+    org = it.get("organizer") or it.get("area") or ""
+    return f"""    <article class="card" data-type="{e(it.get('type'))}">
+      <div class="card-top">
+        <span class="b b-type">{e(LOCAL_TYPE_LABEL.get(it.get('type'), ''))}</span>
+        <span class="b {badge_cls}" data-badge>{badge_text}</span>{free_badge}
+      </div>
+      <h3 class="card-title"><a href="{e(detail)}">{e(it.get('title'))}</a></h3>
+      <p class="org">{e(org)}</p>
+      <dl class="facts">{facts}</dl>
+      <div class="card-links">
+        <a class="btn btn-primary" href="{e(detail)}">상세 보기</a>
+        {f'<a class="btn" href="{e(it["source_url"])}" target="_blank" rel="noopener">원문·출처</a>' if it.get("source_url") else ""}
+      </div>
+    </article>
+"""
+
+
+def render_local_row(it, now, idx):
+    e = esc
+    badge_text, _ = local_badge(it, now)
+    detail = local_relpath(it)
+    place = it.get("venue") or it.get("area") or ""
+    return f"""        <tr data-type="{e(it.get('type'))}">
+          <td>{idx}</td>
+          <td class="t-title"><a href="{e(detail)}">{e(it.get('title'))}</a></td>
+          <td>{e(LOCAL_TYPE_LABEL.get(it.get('type'), ''))}</td>
+          <td>{e(_local_when(it))}</td>
+          <td>{e(place)}</td>
+          <td>{e(it.get('price') or ('무료' if it.get('free') else ''))}</td>
+          <td class="t-status">{badge_text}</td>
+          <td>{f'<a href="{e(it["source_url"])}" target="_blank" rel="noopener">원문</a>' if it.get("source_url") else ""}</td>
+        </tr>
+"""
+
+
+def _local_head(title, desc, canonical, jsonld_text, prefix=""):
+    e = esc
+    return f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clue-site-verification" content="{CLUE_VERIFY}">
+<script async src="https://clue.ad/tag.js" data-site="{CLUE_SITE}" data-unit="{CLUE_UNIT}" data-lang="auto" data-max="2"></script>
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="{e(canonical)}">
+<link rel="alternate" type="application/json" href="{prefix}local.json" title="남양주 생활 데이터(JSON)">
+<link rel="alternate" href="{prefix}llms.txt" title="AI 에이전트용 안내">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{e(canonical)}">
+<meta property="og:locale" content="ko_KR">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%93%8B%3C/text%3E%3C/svg%3E">
+<style>{_page_css()}
+.sponsored-static{{font-size:.78rem;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:16px 0}}
+.detail-wrap{{max-width:820px}}
+.detail-card{{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px}}
+.detail-card h1{{font-size:1.35rem;line-height:1.35;margin:8px 0 4px}}
+.detail-card .facts>div{{grid-template-columns:110px 1fr}}
+.related{{padding-left:20px}}
+.related li{{margin:6px 0}}
+.crumb{{font-size:.88rem;color:var(--muted);margin:0 0 14px}}
+</style>
+</head>
+<body>
+"""
+
+
+def render_local_list(items, lsite, base_url, site, site_name, now):
+    e = esc
+    canonical = (base_url.rstrip("/") + "/local.html") if base_url else ""
+    title = f"남양주 생활 — 공연·행사·맛집 — {site_name}"
+    desc = "남양주시 공연·전시·축제 일정과 새로 생긴 맛집·카페를 공식 공지와 인허가 공공데이터로 확인해 정리한 목록."
+    dated = [i for i in items if i.get("type") != "restaurant"]
+    rests = [i for i in items if i.get("type") == "restaurant"]
+    jsonld = {"@context": "https://schema.org", "@type": "ItemList", "name": title,
+              "description": desc, "url": canonical or "local.html",
+              "numberOfItems": len(items),
+              "itemListElement": [{"@type": "ListItem", "position": n, "name": i.get("title"),
+                                   "url": (base_url.rstrip("/") + "/" + local_relpath(i)) if base_url else local_relpath(i)}
+                                  for n, i in enumerate(items, 1)]}
+    jsonld_text = json.dumps(jsonld, ensure_ascii=False, indent=2).replace("</", "<\\/")
+    cards_dated = "".join(render_local_card(i, now) for i in dated)
+    cards_rest = "".join(render_local_card(i, now) for i in rests)
+    rows = "".join(render_local_row(i, now, n) for n, i in enumerate(items, 1))
+    return _local_head(title, desc, canonical, jsonld_text) + f"""<a class="skip" href="#local">목록으로 바로 가기</a>
+{_site_header(site, site_name, "", "local")}
+<main class="wrap" id="local">
+  <h2>남양주 공연·행사 {len(dated)}건 (날짜순)</h2>
+  <p class="tiny">남양주시청·남양주문화재단 공식 공지 기준 {fmt_date(lsite.get('data_verified_at'), True)}. 무료 공연은 무료 배지로 표시합니다. 최종 일정·가격은 원문이 우선합니다.</p>
+  <div class="grid">{cards_dated}  </div>
+{_sponsored_block(CLUE_SERVE_LOCAL)}
+  <h2>남양주 맛집·카페 {len(rests)}건 (최근 확인순)</h2>
+  <p class="tiny">신규 오픈·가볼 만한 곳을 공식 페이지와 지자체 인허가 공공데이터로 확인해 출처와 확인일을 붙였습니다. 평점·리뷰 수치는 싣지 않으며, 인허가일은 실제 개업일과 다를 수 있습니다.</p>
+  <div class="grid">{cards_rest}  </div>
+  <h2 id="all-local">전체 목록 (표)</h2>
+  <div class="table-wrap"><table>
+    <caption>{e(site_name)} — 남양주 생활 {len(items)}건</caption>
+    <thead><tr><th scope="col">#</th><th scope="col">이름</th><th scope="col">구분</th><th scope="col">일시·오픈</th><th scope="col">장소·동네</th><th scope="col">가격</th><th scope="col">상태</th><th scope="col">링크</th></tr></thead>
+    <tbody>{rows}    </tbody>
+  </table></div>
+  <h2>AI 에이전트용</h2>
+  <div class="ai-box"><ul>
+    <li><a href="local.json"><code>/local.json</code></a> — 남양주 공연·행사·맛집 구조화 데이터</li>
+    <li>상세 페이지 <code>/local/&lt;id&gt;.html</code> — 항목마다 일정·장소·가격·출처를 정리한 페이지</li>
+    <li><a href="llms.txt"><code>/llms.txt</code></a> — 사이트 구조와 인용 규칙 안내</li>
+  </ul></div>
+</main>
+<footer class="site"><div class="wrap">
+  <p><strong>{e(site_name)}</strong> — {e(site.get("tagline"))}</p>
+  <p>{e(lsite.get("disclaimer"))}</p>
+  <p>{e(lsite.get("license"))}</p>
+</div></footer>
+<script type="application/ld+json">
+{jsonld_text}
+</script>
+</body>
+</html>
+"""
+
+
+def render_local_detail(it, base_url, site, lsite, site_name, related, now):
+    e = esc
+    detail = local_relpath(it)
+    canonical = (base_url.rstrip("/") + "/" + detail) if (base_url and detail) else ""
+    badge_text, badge_cls = local_badge(it, now)
+    type_label = LOCAL_TYPE_LABEL.get(it.get("type"), "")
+    desc = " · ".join(p for p in [type_label, _local_when(it), it.get("venue") or it.get("area") or "", it.get("price") or ""] if p)
+    title = f"{it.get('title')} — 남양주 생활 — {site_name}"
+    facts_html = "".join(f"<div><dt>{e(k)}</dt><dd>{v}</dd></div>" for k, v in _local_facts(it, now))
+    links = []
+    if it.get("apply_url"):
+        links.append(f'<a class="btn btn-primary" href="{e(it["apply_url"])}" target="_blank" rel="noopener">예매·신청 페이지</a>')
+    if it.get("source_url") and it.get("source_url") != it.get("apply_url"):
+        links.append(f'<a class="btn" href="{e(it["source_url"])}" target="_blank" rel="noopener">원문·출처</a>')
+    links.append('<a class="btn" href="../local.html">남양주 생활 목록</a>')
+    related_html = ""
+    if related:
+        lis = "".join(f'<li><a href="{e(r["id"])}.html">{e(r.get("title"))}</a> <span class="tiny">{e(LOCAL_TYPE_LABEL.get(r.get("type"), ""))} · {e(_local_when(r))}</span></li>' for r in related)
+        related_html = f'<h2>다른 남양주 생활</h2><ul class="related">{lis}</ul>'
+    if it.get("type") == "restaurant":
+        jsonld = {"@context": "https://schema.org", "@type": "Restaurant", "name": it.get("title"),
+                  "description": it.get("summary"), "url": canonical or detail,
+                  "servesCuisine": it.get("cuisine"),
+                  "address": {"@type": "PostalAddress", "streetAddress": it.get("address"),
+                              "addressLocality": "남양주시", "addressRegion": "경기도", "addressCountry": "KR"}}
+    else:
+        jsonld = {"@context": "https://schema.org", "@type": "Event", "name": it.get("title"),
+                  "description": it.get("summary"), "url": canonical or detail,
+                  "startDate": it.get("start"), "endDate": it.get("end"),
+                  "eventStatus": "https://schema.org/EventScheduled",
+                  "location": {"@type": "Place", "name": it.get("venue"),
+                               "address": {"@type": "PostalAddress", "streetAddress": it.get("address"),
+                                           "addressLocality": "남양주시", "addressRegion": "경기도", "addressCountry": "KR"}},
+                  "organizer": {"@type": "Organization", "name": it.get("organizer")}}
+        if it.get("free"):
+            jsonld["offers"] = {"@type": "Offer", "price": "0", "priceCurrency": "KRW",
+                                "url": it.get("apply_url") or it.get("source_url")}
+    jsonld_text = json.dumps(jsonld, ensure_ascii=False, indent=2).replace("</", "<\\/")
+    free_badge = '<span class="b b-open">무료</span>' if it.get("free") else ""
+    return _local_head(title, desc, canonical, jsonld_text, "../") + f"""{_site_header(site, site_name, "../", "local")}
+<main class="wrap detail-wrap">
+  <p class="crumb"><a href="../local.html">남양주 생활</a> › {e(type_label)} › {e(it.get('venue') or it.get('area') or '')}</p>
+  <article class="detail-card">
+    <div class="card-top"><span class="b b-type">{e(type_label)}</span><span class="b {badge_cls}" data-badge>{badge_text}</span>{free_badge}</div>
+    <h1>{e(it.get("title"))}</h1>
+    <p class="org">{e(it.get("organizer") or it.get("area") or "")}</p>
+    <dl class="facts">{facts_html}</dl>
+    <p>{e(it.get("summary"))}</p>
+    <div class="card-links">{''.join(links)}</div>
+    <p class="meta-line">확인 {fmt_date(it.get('verified_at'), True) if it.get('verified_at') else '미기재'} · 항목 ID: <code>{e(it.get('id'))}</code></p>
+    <p class="tiny">{e(lsite.get('disclaimer'))}</p>
+  </article>
+{_sponsored_block(CLUE_SERVE_LOCAL)}
+  {related_html}
+  <h2>AI 에이전트용</h2>
+  <div class="ai-box"><p style="margin:0">이 항목의 구조화 데이터는 <a href="../local.json"><code>/local.json</code></a>에서 id <code>{e(it.get('id'))}</code>로 찾을 수 있습니다. 인용 규칙은 <a href="../llms.txt"><code>/llms.txt</code></a>를 보세요.</p></div>
+</main>
+<footer class="site"><div class="wrap">
+  <p><strong>{e(site_name)}</strong> — {e(site.get("tagline"))}</p>
+  <p>{e(lsite.get("disclaimer"))}</p>
+</div></footer>
+<script type="application/ld+json">
+{jsonld_text}
+</script>
+</body>
+</html>
+"""
+
+
+def build_local(base_url, site, site_name, now):
+    """local.json이 있으면 local.html과 local/<id>.html을 만든다."""
+    path = BASE_DIR / "local.json"
+    if not path.exists():
+        print("  local.json 없음 — 남양주 생활 카테고리 건너뜀")
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError, OSError) as exc:
+        print(f"  경고: local.json을 읽지 못해 남양주 생활 건너뜀: {exc}")
+        return []
+    items = [i for i in data.get("items", []) if local_relpath(i)]
+    dated = sorted([i for i in items if i.get("type") != "restaurant"],
+                   key=lambda i: str(i.get("start") or "9999"))
+    rests = sorted([i for i in items if i.get("type") == "restaurant"],
+                   key=lambda i: str(i.get("checked_at") or ""), reverse=True)
+    ordered = dated + rests
+    lsite = data.get("site", {})
+    (BASE_DIR / "local.html").write_text(
+        render_local_list(ordered, lsite, base_url, site, site_name, now), encoding="utf-8")
+    local_dir = BASE_DIR / "local"
+    local_dir.mkdir(exist_ok=True)
+    detail_paths = []
+    for it in ordered:
+        related = [r for r in ordered if r is not it][:4]
+        page = render_local_detail(it, base_url, site, lsite, site_name, related, now)
+        (BASE_DIR / local_relpath(it)).write_text(page, encoding="utf-8")
+        detail_paths.append(local_relpath(it))
+    keep = {pathlib.Path(p).name for p in detail_paths}
+    for old in local_dir.glob("*.html"):
+        if old.name not in keep:
+            old.unlink()
+            print(f"  옛 남양주 생활 상세 삭제: local/{old.name}")
+    print(f"  남양주 생활 {len(ordered)}건 (local.html + 상세 {len(detail_paths)}개)")
+    return ["local.html", "local.json"] + detail_paths
+
+
 def build(base_url, site_name_override=None):
     data = json.loads((BASE_DIR / "events.json").read_text(encoding="utf-8"))
     site = data["site"]
@@ -1522,10 +1828,11 @@ Allow: /
     (BASE_DIR / "robots.txt").write_text(robots, encoding="utf-8")
 
     grant_paths = build_grants(base_url, site, site_name, now)
+    local_paths = build_local(base_url, site, site_name, now)
 
     if base_url:
         urls = []
-        for loc in ["", "events.json"] + detail_paths + grant_paths:
+        for loc in ["", "events.json"] + detail_paths + grant_paths + local_paths:
             urls.append(f"  <url><loc>{base_url.rstrip('/')}/{loc}</loc></url>")
         sitemap = (
             '<?xml version="1.0" encoding="UTF-8"?>\n'
