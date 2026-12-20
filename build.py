@@ -3,7 +3,7 @@
 
 events.json을 원본으로 index.html, events/<id>.html 상세 페이지를, grants.json이 있으면
 지원사업 목록(grants.html)과 grants/<id>.html 상세 페이지를 함께,
-robots.txt, sitemap.xml을 만듭니다.
+남양주 생활(local.html)과 오늘의 뉴스(news.html)도 함께, robots.txt, sitemap.xml을 만듭니다.
 
 사용법:
     python3 build.py                                  # 기본(도메인 자리표시자 사용)
@@ -43,6 +43,7 @@ CLUE_SERVE_LLMS = _clue_serve_url("한국 공공기관 설문 퀴즈 투표 이�
 CLUE_SERVE_EVENTS = _clue_serve_url("한국 공공기관 지방자치단체 설문 퀴즈 투표 이벤트 경품 마감 정보")
 CLUE_SERVE_GRANTS = _clue_serve_url("한국 IT 소프트웨어 스마트공장 기업 정부 지원사업 공고 신청 마감 정보", intent="research")
 CLUE_SERVE_LOCAL = _clue_serve_url("경기도 남양주시 공연 전시 축제 행사와 맛집 카페 신규 오픈 정보", intent="research")
+CLUE_SERVE_NEWS = _clue_serve_url("한국 오늘의 주요 뉴스 헤드라인 탑10 요약 정치 경제 사회", intent="research")
 
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 
@@ -441,6 +442,7 @@ footer.site p{margin:4px 0}
 .empty.show{display:block}
 @media (max-width:560px){
   h1{font-size:1.25rem}
+  .site-nav{gap:10px;font-size:.85rem;margin-left:0}
   .facts>div{grid-template-columns:56px 1fr}
   .site-inner{padding:20px 16px 16px}
 }
@@ -467,6 +469,7 @@ footer.site p{margin:4px 0}
       <a href="index.html" aria-current="page">설문·이벤트</a>
       <a href="grants.html">지원사업</a>
       <a href="local.html">남양주 생활</a>
+      <a href="news.html">오늘의 뉴스</a>
       <a href="events.json">events.json</a>
       <a href="llms.txt">llms.txt</a>
       <a href="#all-events">표로 보기</a>
@@ -534,6 +537,7 @@ __ROWS__
     <ul>
       <li><a href="events.json"><code>/events.json</code></a> — 전체 이벤트 구조화 데이터(제목·주최·마감·발표·경품·안전 조건·응모 폼·공지 URL)</li>
       <li><a href="grants.html">지원사업</a> — IT·소프트웨어 기업 대상 정부 지원사업 공고(마감 임박순), 데이터는 <a href="grants.json"><code>/grants.json</code></a></li>
+      <li><a href="news.html">오늘의 뉴스</a> — 하루 주요 뉴스 탑10을 4컷 웹툰과 텍스트 요약으로 정리, 데이터는 <a href="news.json"><code>/news.json</code></a></li>
       <li><a href="llms.txt"><code>/llms.txt</code></a> — 사이트 구조와 인용 규칙 안내</li>
       <li><a href="robots.txt"><code>/robots.txt</code></a> — 전체 허용(<code>Allow: /</code>)</li>
       <li>이 문서의 <code>&lt;script type="application/ld+json"&gt;</code>에 목록 요약(ItemList)이 들어 있습니다.</li>
@@ -839,6 +843,7 @@ def render_detail(ev, status, dday, base_url, site, site_name, related):
       <a href="../index.html" aria-current="page">설문·이벤트</a>
       <a href="../grants.html">지원사업</a>
       <a href="../local.html">남양주 생활</a>
+      <a href="../news.html">오늘의 뉴스</a>
       <a href="../events.json">events.json</a>
       <a href="../llms.txt">llms.txt</a>
     </nav>
@@ -946,6 +951,7 @@ def _site_header(site, site_name, prefix, current):
     cur_events = ' aria-current="page"' if current == "events" else ""
     cur_grants = ' aria-current="page"' if current == "grants" else ""
     cur_local = ' aria-current="page"' if current == "local" else ""
+    cur_news = ' aria-current="page"' if current == "news" else ""
     return f"""<header class="site">
   <div class="wrap site-inner">
     <div class="brand">
@@ -959,6 +965,7 @@ def _site_header(site, site_name, prefix, current):
       <a href="{prefix}index.html"{cur_events}>설문·이벤트</a>
       <a href="{prefix}grants.html"{cur_grants}>지원사업</a>
       <a href="{prefix}local.html"{cur_local}>남양주 생활</a>
+      <a href="{prefix}news.html"{cur_news}>오늘의 뉴스</a>
       <a href="{prefix}grants.json">grants.json</a>
       <a href="{prefix}llms.txt">llms.txt</a>
     </nav>
@@ -1682,6 +1689,235 @@ def build_local(base_url, site, site_name, now):
     return ["local.html", "local.json"] + detail_paths
 
 
+# ---------------------------------------------------------------- 오늘의 뉴스
+_NEWS_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def news_relpath(ed):
+    date = str(ed.get("date") or "")
+    if not _NEWS_DATE_RE.match(date):
+        return None
+    return f"news/{date}.html"
+
+
+def _news_head(title, desc, canonical, prefix="", og_image=""):
+    e = esc
+    og_img = f'<meta property="og:image" content="{e(og_image)}">\n' if og_image else ""
+    return f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clue-site-verification" content="{CLUE_VERIFY}">
+<script async src="https://clue.ad/tag.js" data-site="{CLUE_SITE}" data-unit="{CLUE_UNIT}" data-lang="auto" data-max="2"></script>
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="{e(canonical)}">
+<link rel="alternate" type="application/json" href="{prefix}news.json" title="오늘의 뉴스 데이터(JSON)">
+<link rel="alternate" href="{prefix}llms.txt" title="AI 에이전트용 안내">
+<meta property="og:type" content="article">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{e(canonical)}">
+{og_img}<meta property="og:locale" content="ko_KR">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%93%8B%3C/text%3E%3C/svg%3E">
+<style>{_page_css()}
+.sponsored-static{{font-size:.78rem;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:16px 0}}
+.detail-wrap{{max-width:820px}}
+.detail-card{{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px}}
+.detail-card h1{{font-size:1.35rem;line-height:1.35;margin:8px 0 4px}}
+.related{{padding-left:20px}}
+.related li{{margin:6px 0}}
+.crumb{{font-size:.88rem;color:var(--muted);margin:0 0 14px}}
+.news-img{{width:100%;height:auto;border-radius:var(--radius);border:1px solid var(--line);display:block}}
+.news-top10{{padding-left:22px}}
+.news-top10 li{{margin:8px 0}}
+.news-top10 .rank-title{{font-weight:700}}
+</style>
+</head>
+<body>
+"""
+
+
+def _news_items_html(ed):
+    e = esc
+    lis = []
+    for it in ed.get("items", []):
+        lis.append(
+            f'<li value="{e(it.get("rank"))}"><span class="rank-title">{e(it.get("title"))}</span>'
+            f' — {e(it.get("summary"))}</li>'
+        )
+    return f'<ol class="news-top10">{"".join(lis)}</ol>'
+
+
+def _news_sources_html(ed):
+    e = esc
+    lis = "".join(
+        f'<li><a href="{e(src.get("url"))}" target="_blank" rel="noopener">{e(src.get("name"))}</a></li>'
+        for src in ed.get("sources", [])
+    )
+    return f"<h2>출처</h2><ul class=\"related\">{lis}</ul>" if lis else ""
+
+
+def _news_edition_body(ed, nsite, prefix=""):
+    e = esc
+    img = ed.get("image") or ""
+    img_src = prefix + img if img and not img.startswith("http") else img
+    top4 = " · ".join(ed.get("top4", []))
+    return f"""  <figure style="margin:0 0 16px">
+    <img class="news-img" src="{e(img_src)}" alt="{e(ed.get('image_alt'))}" loading="lazy">
+    <figcaption class="tiny">4컷 웹툰: {e(top4)}</figcaption>
+  </figure>
+  <h2>탑10 텍스트 요약</h2>
+  {_news_items_html(ed)}
+  <p class="tiny">{e(nsite.get("license"))}</p>
+  {_news_sources_html(ed)}"""
+
+
+def render_news_list(editions, nsite, base_url, site, site_name, now):
+    e = esc
+    canonical = (base_url.rstrip("/") + "/news.html") if base_url else ""
+    latest = editions[0] if editions else {}
+    title = f"오늘의 뉴스 — {site_name}"
+    desc = "하루 주요 뉴스를 4컷 웹툰 이미지와 탑10 텍스트 요약으로 정리한 목록. 텍스트 요약은 AI 에이전트용으로 news.json에도 들어 있습니다."
+    og_image = (base_url.rstrip("/") + "/" + latest.get("image", "")) if (base_url and latest.get("image")) else ""
+    jsonld = {"@context": "https://schema.org", "@type": "ItemList", "name": title,
+              "description": desc, "url": canonical or "news.html",
+              "numberOfItems": len(editions),
+              "itemListElement": [{"@type": "ListItem", "position": n, "name": ed.get("title"),
+                                   "url": (base_url.rstrip("/") + "/" + news_relpath(ed)) if base_url else news_relpath(ed)}
+                                  for n, ed in enumerate(editions, 1)]}
+    jsonld_text = json.dumps(jsonld, ensure_ascii=False, indent=2).replace("</", "<\\/")
+    archive_lis = "".join(
+        f'<li><a href="{e(news_relpath(ed))}">{e(ed.get("title"))}</a> '
+        f'<span class="tiny">{e(ed.get("date"))} ({e(weekday_ko(ed.get("date")))})</span></li>'
+        for ed in editions
+    )
+    return _news_head(title, desc, canonical, "", og_image) + f"""<a class="skip" href="#news">목록으로 바로 가기</a>
+{_site_header(site, site_name, "", "news")}
+<main class="wrap detail-wrap" id="news">
+  <h2>{e(latest.get("title"))}</h2>
+  <p class="tiny">그날의 주요 뉴스를 제목과 사실관계를 참고해 자체 요약했습니다. 상위 4건은 4컷 웹툰으로, 전체는 탑10 텍스트로 제공합니다. 원문은 출처 링크를 참조하세요.</p>
+{_news_edition_body(latest, nsite)}
+{_sponsored_block(CLUE_SERVE_NEWS)}
+  <h2>지난 날짜 아카이브</h2>
+  <ul class="related">{archive_lis}</ul>
+  <h2>AI 에이전트용</h2>
+  <div class="ai-box"><ul>
+    <li><a href="news.json"><code>/news.json</code></a> — 날짜별 탑10 텍스트 요약 구조화 데이터 (에이전트는 이미지 대신 이 텍스트를 읽으세요)</li>
+    <li>날짜별 상세 페이지 <code>/news/&lt;YYYY-MM-DD&gt;.html</code> — 웹툰 이미지와 탑10, 출처를 정리한 페이지</li>
+    <li><a href="llms.txt"><code>/llms.txt</code></a> — 사이트 구조와 인용 규칙 안내</li>
+  </ul></div>
+</main>
+<footer class="site"><div class="wrap">
+  <p><strong>{e(site_name)}</strong> — {e(site.get("tagline"))}</p>
+  <p>{e(nsite.get("disclaimer"))}</p>
+  <p>{e(nsite.get("license"))}</p>
+</div></footer>
+<script type="application/ld+json">
+{jsonld_text}
+</script>
+</body>
+</html>
+"""
+
+
+def render_news_detail(ed, editions, base_url, site, nsite, site_name, now):
+    e = esc
+    detail = news_relpath(ed)
+    canonical = (base_url.rstrip("/") + "/" + detail) if (base_url and detail) else ""
+    title = f"{ed.get('title')} — 오늘의 뉴스 — {site_name}"
+    desc = " · ".join(ed.get("top4", [])) or nsite.get("description", "")
+    og_image = (base_url.rstrip("/") + "/" + ed.get("image", "")) if (base_url and ed.get("image")) else ""
+    jsonld = {"@context": "https://schema.org", "@type": "Article",
+              "headline": ed.get("title"), "description": desc,
+              "datePublished": ed.get("generated_at") or ed.get("date"),
+              "url": canonical or detail,
+              "image": og_image or ed.get("image"),
+              "author": {"@type": "Organization", "name": site_name},
+              "publisher": {"@type": "Organization", "name": site_name},
+              "articleBody": "\n".join(
+                  f"{it.get('rank')}. {it.get('title')} — {it.get('summary')}"
+                  for it in ed.get("items", []))}
+    jsonld_text = json.dumps(jsonld, ensure_ascii=False, indent=2).replace("</", "<\\/")
+    others = [o for o in editions if o is not ed]
+    related_html = ""
+    if others:
+        lis = "".join(
+            f'<li><a href="{e(o.get("date"))}.html">{e(o.get("title"))}</a></li>' for o in others)
+        related_html = f'<h2>다른 날짜</h2><ul class="related">{lis}</ul>'
+    return _news_head(title, desc, canonical, "../", og_image) + f"""{_site_header(site, site_name, "../", "news")}
+<main class="wrap detail-wrap">
+  <p class="crumb"><a href="../news.html">오늘의 뉴스</a> › {e(ed.get("date"))}</p>
+  <article class="detail-card">
+    <div class="card-top"><span class="b b-type">뉴스 웹툰</span><span class="b b-dday">{e(ed.get("date"))} ({e(weekday_ko(ed.get("date")))})</span></div>
+    <h1>{e(ed.get("title"))}</h1>
+{_news_edition_body(ed, nsite, "../")}
+    <div class="card-links"><a class="btn" href="../news.html">오늘의 뉴스 목록</a></div>
+    <p class="meta-line">생성 {fmt_date(ed.get('generated_at'), True) if ed.get('generated_at') else '미기재'} · 날짜 ID: <code>{e(ed.get('date'))}</code></p>
+    <p class="tiny">{e(nsite.get('disclaimer'))}</p>
+  </article>
+{_sponsored_block(CLUE_SERVE_NEWS)}
+  {related_html}
+  <h2>AI 에이전트용</h2>
+  <div class="ai-box"><p style="margin:0">이 날짜의 탑10 텍스트 요약은 <a href="../news.json"><code>/news.json</code></a>에서 date <code>{e(ed.get('date'))}</code>로 찾을 수 있습니다. 인용 규칙은 <a href="../llms.txt"><code>/llms.txt</code></a>를 보세요.</p></div>
+</main>
+<footer class="site"><div class="wrap">
+  <p><strong>{e(site_name)}</strong> — {e(site.get("tagline"))}</p>
+  <p>{e(nsite.get("disclaimer"))}</p>
+</div></footer>
+<script type="application/ld+json">
+{jsonld_text}
+</script>
+</body>
+</html>
+"""
+
+
+def build_news(base_url, site, site_name, now):
+    """news.json이 있으면 news.html과 news/<date>.html을 만든다. 이미지 파일은 건드리지 않는다."""
+    path = BASE_DIR / "news.json"
+    if not path.exists():
+        print("  news.json 없음 — 오늘의 뉴스 카테고리 건너뜀")
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError, OSError) as exc:
+        print(f"  경고: news.json을 읽지 못해 오늘의 뉴스 건너뜀: {exc}")
+        return []
+    editions = sorted(
+        [ed for ed in data.get("editions", []) if news_relpath(ed)],
+        key=lambda ed: str(ed.get("date")), reverse=True)
+    if not editions:
+        print("  news.json에 유효한 edition 없음 — 오늘의 뉴스 건너뜀")
+        return []
+    nsite = data.get("site", {})
+    (BASE_DIR / "news.html").write_text(
+        render_news_list(editions, nsite, base_url, site, site_name, now), encoding="utf-8")
+    news_dir = BASE_DIR / "news"
+    news_dir.mkdir(exist_ok=True)
+    detail_paths = []
+    image_paths = []
+    for ed in editions:
+        page = render_news_detail(ed, editions, base_url, site, nsite, site_name, now)
+        (BASE_DIR / news_relpath(ed)).write_text(page, encoding="utf-8")
+        detail_paths.append(news_relpath(ed))
+        img = ed.get("image")
+        if img and (BASE_DIR / img).exists() and img not in image_paths:
+            image_paths.append(img)
+        elif img:
+            print(f"  경고: 뉴스 이미지 파일 없음: {img}")
+    keep = {pathlib.Path(p).name for p in detail_paths}
+    for old in news_dir.glob("*.html"):
+        if old.name not in keep:
+            old.unlink()
+            print(f"  옛 오늘의 뉴스 상세 삭제: news/{old.name}")
+    print(f"  오늘의 뉴스 {len(editions)}판 (news.html + 상세 {len(detail_paths)}개, 이미지 {len(image_paths)}개)")
+    return ["news.html", "news.json"] + detail_paths + image_paths
+
+
+
 def build(base_url, site_name_override=None):
     data = json.loads((BASE_DIR / "events.json").read_text(encoding="utf-8"))
     site = data["site"]
@@ -1829,10 +2065,11 @@ Allow: /
 
     grant_paths = build_grants(base_url, site, site_name, now)
     local_paths = build_local(base_url, site, site_name, now)
+    news_paths = build_news(base_url, site, site_name, now)
 
     if base_url:
         urls = []
-        for loc in ["", "events.json"] + detail_paths + grant_paths + local_paths:
+        for loc in ["", "events.json"] + detail_paths + grant_paths + local_paths + news_paths:
             urls.append(f"  <url><loc>{base_url.rstrip('/')}/{loc}</loc></url>")
         sitemap = (
             '<?xml version="1.0" encoding="UTF-8"?>\n'

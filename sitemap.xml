@@ -2,23 +2,14 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://hub.limitup.co.kr/</loc></url>
   <url><loc>https://hub.limitup.co.kr/events.json</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/inmun360-network-survey-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/bukgu-policy-quiz-45.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/gwangyang-onmaepsi-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/mogef-website-survey-2026.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/kobiz-review-survey-2026.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/haeng-anbu-sse-campaign-2026.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/air-center-homepage-survey-2026.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/seoul-ai-ppt-vote-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/namwon-ic-name-survey-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/okep-satisfaction-survey-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/daegu-bohun-vote-2026.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/50plus-life-mongttang-survey-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/policy-communication-k-2026-q4.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/arte365-reader-survey-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/nps-webzine-ox-quiz-2026.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/donghak-nokdukkot-survey-2026.html</loc></url>
-  <url><loc>https://hub.limitup.co.kr/events/seoul-love-year-end-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/data1window-satisfaction-survey-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/mfds-nodrugzone-satisfaction-survey-2026.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/events/ebs-satisfaction-survey-2026.html</loc></url>
@@ -112,4 +103,8 @@
   <url><loc>https://hub.limitup.co.kr/local/daon-sanghoe-pyeongnae.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/local/ugaden-dasan.html</loc></url>
   <url><loc>https://hub.limitup.co.kr/local/sogopdam-byeolnae.html</loc></url>
+  <url><loc>https://hub.limitup.co.kr/news.html</loc></url>
+  <url><loc>https://hub.limitup.co.kr/news.json</loc></url>
+  <url><loc>https://hub.limitup.co.kr/news/2026-12-20.html</loc></url>
+  <url><loc>https://hub.limitup.co.kr/news/2026-12-20.svg</loc></url>
 </urlset>
