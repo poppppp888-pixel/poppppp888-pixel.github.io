@@ -1775,6 +1775,84 @@ def _news_edition_body(ed, nsite, prefix=""):
   {_news_sources_html(ed)}"""
 
 
+
+NEWS_PAGE_SIZE = 10
+
+
+def news_page_relpath(page_no):
+    return f"news/page/{page_no}.html"
+
+
+def _news_archive_lis(editions, prefix=""):
+    e = esc
+    return "".join(
+        f'<li><a href="{e(prefix + news_relpath(ed))}">{e(ed.get("title"))}</a> '
+        f'<span class="tiny">{e(ed.get("date"))} ({e(weekday_ko(ed.get("date")))}) · '
+        f'{e(" · ".join(ed.get("top4", [])[:2]))}</span></li>'
+        for ed in editions
+    )
+
+
+def _news_pagination(page_no, total_pages, prefix=""):
+    """page_no=1은 목록(news.html), 2 이상은 news/page/<n>.html. prefix는 현재 페이지 기준 상대 접두사."""
+    if total_pages <= 1:
+        return ""
+    def href(n):
+        if prefix == "../../":  # 아카이브 페이지(news/page/)에서
+            return "../../news.html" if n == 1 else f"{n}.html"
+        return "news.html" if n == 1 else news_page_relpath(n)
+    links = []
+    if page_no > 1:
+        links.append(f'<a class="btn" href="{href(page_no - 1)}">이전</a>')
+    for n in range(1, total_pages + 1):
+        cur = ' aria-current="page"' if n == page_no else ""
+        links.append(f'<a class="btn" href="{href(n)}"{cur}>{n}</a>')
+    if page_no < total_pages:
+        links.append(f'<a class="btn" href="{href(page_no + 1)}">다음</a>')
+    return ('<nav aria-label="아카이브 페이지" style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0">'
+            + "".join(links) + "</nav>")
+
+
+def render_news_archive_page(editions, page_no, total_pages, nsite, base_url, site, site_name, now):
+    e = esc
+    rel = news_page_relpath(page_no)
+    canonical = (base_url.rstrip("/") + "/" + rel) if base_url else ""
+    title = f"오늘의 뉴스 아카이브 {page_no}페이지 — {site_name}"
+    desc = "날짜별 오늘의 뉴스 에디션 아카이브. 최근 날짜부터 내림차순으로 정리했습니다."
+    jsonld = {"@context": "https://schema.org", "@type": "ItemList", "name": title,
+              "description": desc, "url": canonical or rel,
+              "numberOfItems": len(editions),
+              "itemListElement": [{"@type": "ListItem", "position": n, "name": ed.get("title"),
+                                   "url": (base_url.rstrip("/") + "/" + news_relpath(ed)) if base_url else news_relpath(ed)}
+                                  for n, ed in enumerate(editions, 1)]}
+    jsonld_text = json.dumps(jsonld, ensure_ascii=False, indent=2).replace("</", "<\\/")
+    return _news_head(title, desc, canonical, "../../") + f"""<a class="skip" href="#news-archive">목록으로 바로 가기</a>
+{_site_header(site, site_name, "../../", "news")}
+<main class="wrap detail-wrap" id="news-archive">
+  <p class="crumb"><a href="../../news.html">오늘의 뉴스</a> › 아카이브 {page_no}페이지</p>
+  <h2>지난 날짜 아카이브 ({page_no}/{total_pages}페이지)</h2>
+  <p class="tiny">최근 날짜부터 내림차순, 페이지당 {NEWS_PAGE_SIZE}개 에디션입니다.</p>
+  <ul class="related">{_news_archive_lis(editions, "../../")}</ul>
+  {_news_pagination(page_no, total_pages, "../../")}
+{_sponsored_block(CLUE_SERVE_NEWS)}
+  <h2>AI 에이전트용</h2>
+  <div class="ai-box"><ul>
+    <li><a href="../../news.json"><code>/news.json</code></a> — 날짜별 탑10 텍스트 요약 구조화 데이터</li>
+    <li><a href="../../llms.txt"><code>/llms.txt</code></a> — 사이트 구조와 인용 규칙 안내</li>
+  </ul></div>
+</main>
+<footer class="site"><div class="wrap">
+  <p><strong>{e(site_name)}</strong> — {e(site.get("tagline"))}</p>
+  <p>{e(nsite.get("disclaimer"))}</p>
+</div></footer>
+<script type="application/ld+json">
+{jsonld_text}
+</script>
+</body>
+</html>
+"""
+
+
 def render_news_list(editions, nsite, base_url, site, site_name, now):
     e = esc
     canonical = (base_url.rstrip("/") + "/news.html") if base_url else ""
@@ -1789,11 +1867,8 @@ def render_news_list(editions, nsite, base_url, site, site_name, now):
                                    "url": (base_url.rstrip("/") + "/" + news_relpath(ed)) if base_url else news_relpath(ed)}
                                   for n, ed in enumerate(editions, 1)]}
     jsonld_text = json.dumps(jsonld, ensure_ascii=False, indent=2).replace("</", "<\\/")
-    archive_lis = "".join(
-        f'<li><a href="{e(news_relpath(ed))}">{e(ed.get("title"))}</a> '
-        f'<span class="tiny">{e(ed.get("date"))} ({e(weekday_ko(ed.get("date")))})</span></li>'
-        for ed in editions
-    )
+    total_pages = max(1, (len(editions) + NEWS_PAGE_SIZE - 1) // NEWS_PAGE_SIZE)
+    archive_lis = _news_archive_lis(editions[:NEWS_PAGE_SIZE])
     return _news_head(title, desc, canonical, "", og_image) + f"""<a class="skip" href="#news">목록으로 바로 가기</a>
 {_site_header(site, site_name, "", "news")}
 <main class="wrap detail-wrap" id="news">
@@ -1802,7 +1877,9 @@ def render_news_list(editions, nsite, base_url, site, site_name, now):
 {_news_edition_body(latest, nsite)}
 {_sponsored_block(CLUE_SERVE_NEWS)}
   <h2>지난 날짜 아카이브</h2>
+  <p class="tiny">최근 날짜부터 내림차순, 페이지당 {NEWS_PAGE_SIZE}개 에디션입니다.</p>
   <ul class="related">{archive_lis}</ul>
+  {_news_pagination(1, total_pages)}
   <h2>AI 에이전트용</h2>
   <div class="ai-box"><ul>
     <li><a href="news.json"><code>/news.json</code></a> — 날짜별 탑10 텍스트 요약 구조화 데이터 (에이전트는 이미지 대신 이 텍스트를 읽으세요)</li>
@@ -1913,8 +1990,25 @@ def build_news(base_url, site, site_name, now):
         if old.name not in keep:
             old.unlink()
             print(f"  옛 오늘의 뉴스 상세 삭제: news/{old.name}")
-    print(f"  오늘의 뉴스 {len(editions)}판 (news.html + 상세 {len(detail_paths)}개, 이미지 {len(image_paths)}개)")
-    return ["news.html", "news.json"] + detail_paths + image_paths
+    # 아카이브 페이징: 1페이지는 news.html, 2페이지부터 news/page/<n>.html (날짜 내림차순, 10개/페이지)
+    total_pages = max(1, (len(editions) + NEWS_PAGE_SIZE - 1) // NEWS_PAGE_SIZE)
+    page_dir = news_dir / "page"
+    page_paths = []
+    if total_pages > 1:
+        page_dir.mkdir(exist_ok=True)
+        for page_no in range(2, total_pages + 1):
+            chunk = editions[(page_no - 1) * NEWS_PAGE_SIZE: page_no * NEWS_PAGE_SIZE]
+            page = render_news_archive_page(chunk, page_no, total_pages, nsite, base_url, site, site_name, now)
+            (BASE_DIR / news_page_relpath(page_no)).write_text(page, encoding="utf-8")
+            page_paths.append(news_page_relpath(page_no))
+    if page_dir.exists():
+        keep_pages = {pathlib.Path(p).name for p in page_paths}
+        for old in page_dir.glob("*.html"):
+            if old.name not in keep_pages:
+                old.unlink()
+                print(f"  옛 오늘의 뉴스 아카이브 삭제: news/page/{old.name}")
+    print(f"  오늘의 뉴스 {len(editions)}판 (news.html + 상세 {len(detail_paths)}개, 아카이브 {total_pages}페이지, 이미지 {len(image_paths)}개)")
+    return ["news.html", "news.json"] + detail_paths + page_paths + image_paths
 
 
 
