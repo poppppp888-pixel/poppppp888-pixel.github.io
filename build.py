@@ -537,7 +537,7 @@ __ROWS__
     <ul>
       <li><a href="events.json"><code>/events.json</code></a> — 전체 이벤트 구조화 데이터(제목·주최·마감·발표·경품·안전 조건·응모 폼·공지 URL)</li>
       <li><a href="grants.html">지원사업</a> — IT·소프트웨어 기업 대상 정부 지원사업 공고(마감 임박순), 데이터는 <a href="grants.json"><code>/grants.json</code></a></li>
-      <li><a href="news.html">오늘의 뉴스</a> — 하루 주요 뉴스 탑10을 4컷 웹툰과 텍스트 요약으로 정리, 데이터는 <a href="news.json"><code>/news.json</code></a></li>
+      <li><a href="news.html">오늘의 뉴스</a> — 하루 주요 뉴스 탑10을 5컷 웹툰 2장과 텍스트 요약으로 정리, 데이터는 <a href="news.json"><code>/news.json</code></a></li>
       <li><a href="llms.txt"><code>/llms.txt</code></a> — 사이트 구조와 인용 규칙 안내</li>
       <li><a href="robots.txt"><code>/robots.txt</code></a> — 전체 허용(<code>Allow: /</code>)</li>
       <li>이 문서의 <code>&lt;script type="application/ld+json"&gt;</code>에 목록 요약(ItemList)이 들어 있습니다.</li>
@@ -1766,15 +1766,30 @@ def _news_sources_html(ed):
     return f"<h2>출처</h2><ul class=\"related\">{lis}</ul>" if lis else ""
 
 
+def _news_images(ed):
+    """images 배열(5컷x2장 등)이 있으면 그것을, 없으면 기존 image 단일 필드를 쓴다."""
+    imgs = [im for im in ed.get("images", []) if isinstance(im, dict) and im.get("src")]
+    if imgs:
+        return imgs
+    if ed.get("image"):
+        return [{"src": ed["image"], "alt": ed.get("image_alt", ""), "range": ""}]
+    return []
+
+
 def _news_edition_body(ed, nsite, prefix=""):
     e = esc
-    img = ed.get("image") or ""
-    img_src = prefix + img if img and not img.startswith("http") else img
-    top4 = " · ".join(ed.get("top4", []))
-    return f"""  <figure style="margin:0 0 16px">
-    <img class="news-img" src="{e(img_src)}" alt="{e(ed.get('image_alt'))}" loading="lazy">
-    <figcaption class="tiny">4컷 웹툰: {e(top4)}</figcaption>
+    figures = ""
+    for im in _news_images(ed):
+        src = im["src"]
+        img_src = prefix + src if not src.startswith("http") else src
+        rng = im.get("range") or ""
+        caption = f"웹툰 {rng}" if rng else "웹툰"
+        figures += f"""  <figure style="margin:0 0 16px">
+    <img class="news-img" src="{e(img_src)}" alt="{e(im.get('alt'))}" loading="lazy">
+    <figcaption class="tiny">{e(caption)}</figcaption>
   </figure>
+"""
+    return f"""{figures}
   <h2>탑10 텍스트 요약</h2>
   {_news_items_html(ed)}
   <p class="tiny">{e(nsite.get("license"))}</p>
@@ -1864,7 +1879,7 @@ def render_news_list(editions, nsite, base_url, site, site_name, now):
     canonical = (base_url.rstrip("/") + "/news.html") if base_url else ""
     latest = editions[0] if editions else {}
     title = f"오늘의 뉴스 — {site_name}"
-    desc = "하루 주요 뉴스를 4컷 웹툰 이미지와 탑10 텍스트 요약으로 정리한 목록. 텍스트 요약은 AI 에이전트용으로 news.json에도 들어 있습니다."
+    desc = "하루 주요 뉴스 탑10을 5컷 웹툰 이미지 2장과 텍스트 요약으로 정리한 목록. 텍스트 요약은 AI 에이전트용으로 news.json에도 들어 있습니다."
     og_image = (base_url.rstrip("/") + "/" + latest.get("image", "")) if (base_url and latest.get("image")) else ""
     jsonld = {"@context": "https://schema.org", "@type": "ItemList", "name": title,
               "description": desc, "url": canonical or "news.html",
@@ -1879,7 +1894,7 @@ def render_news_list(editions, nsite, base_url, site, site_name, now):
 {_site_header(site, site_name, "", "news")}
 <main class="wrap detail-wrap" id="news">
   <h2>{e(latest.get("title"))}</h2>
-  <p class="tiny">그날의 주요 뉴스를 제목과 사실관계를 참고해 자체 요약했습니다. 상위 4건은 4컷 웹툰으로, 전체는 탑10 텍스트로 제공합니다. 원문은 출처 링크를 참조하세요.</p>
+  <p class="tiny">그날의 주요 뉴스를 제목과 사실관계를 참고해 자체 요약했습니다. 탑10 전체를 5컷 웹툰 2장과 텍스트로 제공합니다. 원문은 출처 링크를 참조하세요.</p>
 {_news_edition_body(latest, nsite)}
 {_sponsored_block(CLUE_SERVE_NEWS)}
   <h2>지난 날짜 아카이브</h2>
@@ -1986,11 +2001,12 @@ def build_news(base_url, site, site_name, now):
         page = render_news_detail(ed, editions, base_url, site, nsite, site_name, now)
         (BASE_DIR / news_relpath(ed)).write_text(page, encoding="utf-8")
         detail_paths.append(news_relpath(ed))
-        img = ed.get("image")
-        if img and (BASE_DIR / img).exists() and img not in image_paths:
-            image_paths.append(img)
-        elif img:
-            print(f"  경고: 뉴스 이미지 파일 없음: {img}")
+        for im in _news_images(ed):
+            img = im["src"]
+            if (BASE_DIR / img).exists() and img not in image_paths:
+                image_paths.append(img)
+            elif not img.startswith("http"):
+                print(f"  경고: 뉴스 이미지 파일 없음: {img}")
     keep = {pathlib.Path(p).name for p in detail_paths}
     for old in news_dir.glob("*.html"):
         if old.name not in keep:

@@ -19,7 +19,7 @@
 - [남양주 생활 목록](/local.html): 남양주시 공연·전시·축제 일정과 새로 생긴 맛집·카페 목록(날짜순·최근 확인순).
 - [남양주 생활 JSON](/local.json): 공연·행사·맛집 배열 + 사이트 메타데이터. 일시·장소·가격·무료 여부·출처 URL·확인일이 들어 있습니다.
 - 남양주 생활 상세 페이지 `/local/<id>.html`: 항목마다 일정·장소·가격·출처를 정리한 페이지(Event/Restaurant JSON-LD 포함). `<id>`는 `local.json`의 `id` 값입니다.
-- [오늘의 뉴스 목록](/news.html): 하루 주요 뉴스를 4컷 웹툰 이미지와 탑10 텍스트 요약으로 정리한 목록(최신판 + 날짜 아카이브).
+- [오늘의 뉴스 목록](/news.html): 하루 주요 뉴스 탑10을 5컷 웹툰 이미지 2장과 텍스트 요약으로 정리한 목록(최신판 + 날짜 아카이브).
 - [오늘의 뉴스 JSON](/news.json): 날짜별 탑10 텍스트 요약 구조화 데이터. 에이전트는 웹툰 이미지 대신 이 텍스트 요약을 읽으세요.
 - 오늘의 뉴스 상세 페이지 `/news/<YYYY-MM-DD>.html`: 날짜마다 웹툰 이미지·탑10·출처를 정리한 페이지(Article JSON-LD 포함).
 - [robots.txt](/robots.txt): `Allow: /` — 모든 크롤러와 주요 AI 크롤러(GPTBot, ClaudeBot, PerplexityBot, Google-Extended, Yeti 등)를 명시적으로 허용합니다.
@@ -90,8 +90,8 @@
 | 필드 | 설명 |
 |---|---|
 | `date` | 뉴스 날짜 `YYYY-MM-DD` (edition 고유 키) |
-| `image`, `image_alt` | 4컷 웹툰 이미지 경로와 4컷 내용 설명(대체 텍스트) |
-| `top4` | 웹툰 4컷 캡션 |
+| `image`, `image_alt` | 웹툰 첫 장 이미지 경로와 내용 설명(대체 텍스트). images 배열에 전체 장 목록 |
+| `top4` | 웹툰 상위 캡션 |
 | `items` | 탑10 텍스트 요약 배열 (`rank`, `title`, `summary`) — 에이전트용 본문 |
 | `sources` | 참고한 헤드라인 출처 이름과 원문 URL |
 | `generated_at` | 생성 시각 |
