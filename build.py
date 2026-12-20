@@ -1734,6 +1734,7 @@ def _news_head(title, desc, canonical, prefix="", og_image=""):
 .news-top10{{padding-left:22px}}
 .news-top10 li{{margin:8px 0}}
 .news-top10 .rank-title{{font-weight:700}}
+.news-top10 .btn{{padding:2px 10px;font-size:.8rem;border-radius:999px;margin-left:6px;white-space:nowrap;vertical-align:1px}}
 </style>
 </head>
 <body>
@@ -1744,9 +1745,14 @@ def _news_items_html(ed):
     e = esc
     lis = []
     for it in ed.get("items", []):
+        url = str(it.get("url") or "").strip()
+        btn = (
+            f' <a class="btn" href="{e(url)}" target="_blank" rel="noopener">기사 보기</a>'
+            if url.startswith(("https://", "http://")) else ""
+        )
         lis.append(
             f'<li value="{e(it.get("rank"))}"><span class="rank-title">{e(it.get("title"))}</span>'
-            f' — {e(it.get("summary"))}</li>'
+            f' — {e(it.get("summary"))}{btn}</li>'
         )
     return f'<ol class="news-top10">{"".join(lis)}</ol>'
 
