@@ -470,6 +470,7 @@ footer.site p{margin:4px 0}
       <a href="grants.html">지원사업</a>
       <a href="local.html">남양주 생활</a>
       <a href="news.html">오늘의 뉴스</a>
+      <a href="benefits.html">정부 혜택</a>
       <a href="events.json">events.json</a>
       <a href="llms.txt">llms.txt</a>
       <a href="#all-events">표로 보기</a>
@@ -844,6 +845,7 @@ def render_detail(ev, status, dday, base_url, site, site_name, related):
       <a href="../grants.html">지원사업</a>
       <a href="../local.html">남양주 생활</a>
       <a href="../news.html">오늘의 뉴스</a>
+      <a href="../benefits.html">정부 혜택</a>
       <a href="../events.json">events.json</a>
       <a href="../llms.txt">llms.txt</a>
     </nav>
@@ -966,6 +968,7 @@ def _site_header(site, site_name, prefix, current):
       <a href="{prefix}grants.html"{cur_grants}>지원사업</a>
       <a href="{prefix}local.html"{cur_local}>남양주 생활</a>
       <a href="{prefix}news.html"{cur_news}>오늘의 뉴스</a>
+      <a href="{prefix}benefits.html">정부 혜택</a>
       <a href="{prefix}grants.json">grants.json</a>
       <a href="{prefix}llms.txt">llms.txt</a>
     </nav>
@@ -2062,6 +2065,94 @@ def build_news(base_url, site, site_name, now):
 
 
 
+def load_benefits_meta(base_url):
+    """정부 혜택(보조금24) 카테고리 연동 정보.
+
+    혜택 데이터 파일(benefits.json·benefits.html·benefits/*)은 다른 에이전트
+    '피클'이 소유·갱신하므로 이 빌드는 읽기만 하고 절대 쓰지 않는다.
+    로컬에 benefits.json이 있으면 그것을, 없으면 라이브 사이트의
+    benefits.json을 읽어 sitemap·llms.txt가 최신 혜택 목록을 따라간다.
+    둘 다 실패하면 기존 sitemap.xml의 benefits 항목을 보존한다.
+    반환: (sitemap entries [(loc,lastmod)], count, data_date) 또는 None
+    """
+    data = None
+    local = BASE_DIR / "benefits.json"
+    if local.exists():
+        try:
+            data = json.loads(local.read_text(encoding="utf-8"))
+        except Exception as exc:
+            print(f"  경고: 로컬 benefits.json 파싱 실패: {exc}")
+    if data is None and base_url:
+        try:
+            import urllib.request
+            url = base_url.rstrip("/") + "/benefits.json"
+            with urllib.request.urlopen(url, timeout=30) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except Exception as exc:
+            print(f"  경고: 라이브 benefits.json 읽기 실패: {exc}")
+    if data is not None:
+        bsite = data.get("site") or {}
+        lm = _lastmod(bsite.get("data_verified_at"), bsite.get("generated_at"))
+        items = data.get("benefits") or []
+        entries = [("benefits.html", lm), ("benefits.json", lm)]
+        for it in items:
+            bid = it.get("id")
+            if bid and all(c.isalnum() or c in "-_" for c in str(bid)):
+                entries.append((f"benefits/{bid}.html", lm))
+        count = bsite.get("benefit_count") or len(items)
+        return entries, count, lm
+    # 폴백: 기존 sitemap의 benefits 항목 보존
+    sm = BASE_DIR / "sitemap.xml"
+    if sm.exists():
+        import re as _re
+        entries = []
+        for loc, lm in _re.findall(r"<loc>[^<]*/(benefits[^<]*)</loc>(?:<lastmod>([^<]*)</lastmod>)?", sm.read_text(encoding="utf-8")):
+            entries.append((loc, lm or None))
+        if entries:
+            print(f"  혜택: 기존 sitemap 항목 {len(entries)}개 보존")
+            return entries, max(len(entries) - 2, 0), entries[0][1]
+    print("  경고: 혜택 정보를 찾지 못해 sitemap·llms 연동을 건너뜁니다")
+    return None
+
+
+def sync_llms_benefits(count, data_date):
+    """llms.txt에 정부 혜택 안내를 멱등하게 반영(없으면 추가, 있으면 건수·기준일 갱신)."""
+    path = BASE_DIR / "llms.txt"
+    if not path.exists():
+        return
+    text = path.read_text(encoding="utf-8")
+    count_s = f"{count:,}" if isinstance(count, int) else str(count)
+    date_s = data_date or ""
+    lines = [
+        f"- [정부 혜택 목록](/benefits.html): 행정안전부 대한민국 공공서비스(혜택) 정보(보조금24) 기준 정부·지자체·공공기관 혜택 {count_s}건(분야별). 지원 대상·내용·신청 기한·문의처를 정리했습니다.",
+        "- [정부 혜택 JSON](/benefits.json): 혜택 배열 + 사이트 메타데이터. 분야·대상·지원 내용·신청 방법·문의처·원문 URL이 들어 있습니다. 출처는 공공데이터포털 행정안전부 대한민국 공공서비스(혜택) 정보(15113968)이며, 최종 조건은 정부24 원문과 접수기관 안내가 우선합니다.",
+        "- 정부 혜택 상세 페이지 `/benefits/<id>.html`: 혜택마다 대상·내용·신청 방법을 정리한 페이지. `<id>`는 `benefits.json`의 `id` 값입니다.",
+    ]
+    import re as _re
+    if "/benefits.html" in text:
+        text = _re.sub(r"혜택 [\d,]+건\(분야별\)", f"혜택 {count_s}건(분야별)", text)
+    else:
+        anchor = "- [robots.txt](/robots.txt)"
+        block = "\n".join(lines) + "\n"
+        text = text.replace(anchor, block + anchor, 1) if anchor in text else text + "\n" + block
+    # 소개 문단·데이터 기준 줄에 혜택 반영
+    text = text.replace("네 카테고리를 매일 갱신합니다", "다섯 카테고리를 매일 갱신합니다")
+    if "⑤ 정부 혜택" not in text:
+        text = text.replace("④ 오늘의 뉴스(주요 뉴스 탑10 텍스트 요약과 웹툰 이미지).",
+                            "④ 오늘의 뉴스(주요 뉴스 탑10 텍스트 요약과 웹툰 이미지), ⑤ 정부 혜택(보조금24 공공서비스 혜택).")
+    if "`/benefits.json`" not in text.split("## 기계가 읽는 경로")[0]:
+        text = text.replace("`/local.json`, `/news.json`으로", "`/local.json`, `/news.json`, `/benefits.json`으로")
+    if "정부 혜택" not in (next((l for l in text.splitlines() if l.startswith("- 데이터 기준:")), "")):
+        text = _re.sub(r"(?m)^(- 데이터 기준:.*)$",
+                       lambda m: m.group(1) + f" · 정부 혜택 {count_s}건({date_s} 수집)" if date_s else m.group(1) + f" · 정부 혜택 {count_s}건",
+                       text, count=1)
+    else:
+        text = _re.sub(r"정부 혜택 [\d,]+건\([\d-]+ 수집\)",
+                       f"정부 혜택 {count_s}건({date_s} 수집)" if date_s else f"정부 혜택 {count_s}건", text)
+    path.write_text(text, encoding="utf-8")
+
+
+
 def build(base_url, site_name_override=None):
     data = json.loads((BASE_DIR / "events.json").read_text(encoding="utf-8"))
     site = data["site"]
@@ -2219,6 +2310,9 @@ Allow: /
     grant_paths = build_grants(base_url, site, site_name, now)
     local_paths = build_local(base_url, site, site_name, now)
     news_paths = build_news(base_url, site, site_name, now)
+    benefits = load_benefits_meta(base_url)
+    if benefits:
+        sync_llms_benefits(benefits[1], benefits[2])
 
     if base_url:
         site_lm = _site_lastmod(site)
@@ -2227,6 +2321,8 @@ Allow: /
         entries = [("", site_lm), ("events.json", site_lm)]
         entries += [(d, ev_lm.get(d, site_lm)) for d in detail_paths]
         entries += grant_paths + local_paths + news_paths
+        if benefits:
+            entries += benefits[0]
         seen = set()
         urls = []
         for loc, lm in entries:
