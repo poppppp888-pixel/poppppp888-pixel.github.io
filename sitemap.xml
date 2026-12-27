@@ -2,12 +2,14 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://hub.limitup.co.kr/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events.json</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://hub.limitup.co.kr/events/ksponco-olympic-park-venue-survey-2026.html</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/bucheon-carbon-neutral-news-vote-2026.html</loc><lastmod>2026-12-25</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/ebs-satisfaction-survey-2026.html</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/geumcheon-harmony-festival-survey-2026.html</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/seoul-sports-portal-survey-2026.html</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/hknu-it-service-satisfaction-2026.html</loc><lastmod>2026-12-25</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/gongju-heungmijinjin-satisfaction-2026.html</loc><lastmod>2026-12-25</lastmod></url>
+  <url><loc>https://hub.limitup.co.kr/events/mof-coast-quiz-2026-12.html</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/daegu-homepage-satisfaction-2026.html</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/mof-busan-coast-vote-2027.html</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/molegin-easy-preannounce-survey-2026.html</loc><lastmod>2026-12-26</lastmod></url>
@@ -20,6 +22,7 @@
   <url><loc>https://hub.limitup.co.kr/events/gov24-improvement-survey-2026.html</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/korail-best-service-vote-2026.html</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/aviation-museum-homepage-comment-2026.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://hub.limitup.co.kr/events/kogas-gas-quiz-2026-12.html</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/gunsan-pr-channel-survey-2026.html</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/mpm-national-recommendation-slogan-2026.html</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/mofa-opendata-survey-2026.html</loc><lastmod>2026-12-26</lastmod></url>
@@ -41,6 +44,13 @@
   <url><loc>https://hub.limitup.co.kr/events/suncheon-youth-life-survey-2026.html</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/seoul-suicide-prevention-vote-2026.html</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/komipo-vision2040-survey-2026.html</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://hub.limitup.co.kr/events/kepco-power-quiz-2-2026-12.html</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://hub.limitup.co.kr/events/airkorea-satisfaction-survey-2026.html</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://hub.limitup.co.kr/events/geumgang-misemunji-ox-2026.html</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://hub.limitup.co.kr/events/yeonghwa-jeondang-survey-movie-2026.html</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://hub.limitup.co.kr/events/hangeul-hanbak-quiz-2026-12-1.html</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://hub.limitup.co.kr/events/hangeul-hanbak-quiz-2026-12-2.html</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://hub.limitup.co.kr/events/keit-techfocus-quiz-2026-12.html</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/mokpo-library-hanchaek-quiz-2026.html</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/ice-nachimban-quiztalk-2026-12.html</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://hub.limitup.co.kr/events/mohw-nosmoking-plus-2026.html</loc><lastmod>2026-12-26</lastmod></url>
