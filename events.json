@@ -5,12 +5,12 @@
     "description": "공공기관·지방자치단체가 공개한 설문·퀴즈·투표 이벤트를 주최 기관, 마감일, 발표일, 경품, 개인정보 조건, 실제 응모 폼 링크까지 정리한 정보 허브입니다. 전체 데이터는 /events.json 하나로 받아갈 수 있습니다.",
     "lang": "ko",
     "timezone": "Asia/Seoul",
-    "generated_at": "2026-12-27T08:50:00+09:00",
-    "data_verified_at": "2026-12-27T08:50:00+09:00",
-    "status_computed_at": "2026-12-27T08:50:00+09:00",
+    "generated_at": "2026-12-28T08:00:00+09:00",
+    "data_verified_at": "2026-12-28T08:00:00+09:00",
+    "status_computed_at": "2026-12-28T08:00:00+09:00",
     "status_policy": "각 이벤트의 status는 status_computed_at 시각에 deadline을 기준으로 계산한 값입니다. 읽는 시점에 deadline이 지났다면 closed로 해석하세요. index.html은 페이지를 열 때마다 D-day와 마감 여부를 다시 계산합니다.",
-    "event_count": 87,
-    "open_count": 55,
+    "event_count": 88,
+    "open_count": 45,
     "license": "각 이벤트의 정보는 주최 기관이 공개한 공지를 근거로 정리했습니다. 원문 공지의 조건이 우선하며, 정리한 목록 자체는 출처(이 사이트)를 밝히면 자유롭게 인용할 수 있습니다.",
     "disclaimer": "경품·기간·발표일은 주최 기관 사정으로 바뀔 수 있습니다. 응모 전 원문 공지에서 최종 조건을 확인하세요. 이 사이트는 응모를 대신하지 않습니다.",
     "contact_note": "문의·수정 요청은 운영자에게 연락해 주세요."
@@ -403,7 +403,7 @@
       "organizer": "한국지능정보사회진흥원",
       "type": "survey",
       "type_label": "설문",
-      "status": "open",
+      "status": "closed",
       "deadline": "2026-12-27T23:59:59+09:00",
       "deadline_note": "이벤트 기간 2026.12.09 ~ 12.27 (마감 시각 미기재, 날짜 기준)",
       "announcement_date": null,
@@ -437,7 +437,7 @@
       "organizer": "식품의약품안전처·한국의약품안전관리원",
       "type": "survey",
       "type_label": "설문",
-      "status": "open",
+      "status": "closed",
       "deadline": "2026-12-27T23:59:59+09:00",
       "deadline_note": "조사기간 2026.12.15 ~ 12.27 (마감 시각 미기재, 날짜 기준)",
       "announcement_date": null,
@@ -1143,7 +1143,7 @@
       "organizer": "제주관광공사(제주관광빅데이터플랫폼)",
       "type": "quiz",
       "type_label": "퀴즈",
-      "status": "open",
+      "status": "closed",
       "deadline": "2026-12-27T23:59:59+09:00",
       "deadline_note": "이벤트 기간 2026.12.07 ~ 12.27 (네이버폼 표기 마감 12.28 00:00)",
       "announcement_date": "2026-12-28",
@@ -1211,7 +1211,7 @@
       "organizer": "교육부·다음(Daum)",
       "type": "survey",
       "type_label": "이벤트",
-      "status": "open",
+      "status": "closed",
       "deadline": "2026-12-27T23:59:59+09:00",
       "deadline_note": "캠페인 기간 2026.11.30 ~ 12.27 (마감 시각 미기재, 날짜 기준)",
       "announcement_date": "2026-12-31",
@@ -1479,7 +1479,7 @@
       "organizer": "부산경제진흥원",
       "type": "vote",
       "type_label": "투표",
-      "status": "open",
+      "status": "closed",
       "deadline": "2026-12-27T23:59:59+09:00",
       "deadline_note": "참여기간 2026.12.21 ~ 12.27",
       "announcement_date": "2026-12-29",
@@ -1647,7 +1647,7 @@
       "organizer": "국립박물관문화재단",
       "type": "survey",
       "type_label": "설문",
-      "status": "open",
+      "status": "closed",
       "deadline": "2026-12-27T23:00:00+09:00",
       "deadline_note": "이벤트하우스·참여 달력 기준 마감 2026.12.27(일) 23:00, 원문 기간 12.18 ~ 12.27",
       "announcement_date": "2027-01-04",
@@ -2752,7 +2752,7 @@
       "source": "네이버폼 직접 확인",
       "verified_at": "2026-12-27T08:50:00+09:00",
       "notes": "2026-12-27 오전 제출 완료.",
-      "status": "open"
+      "status": "closed"
     },
     {
       "id": "visitgangwon-sns-survey-2026",
@@ -2790,7 +2790,7 @@
       "source": "네이버폼 직접 확인",
       "verified_at": "2026-12-27T08:50:00+09:00",
       "notes": "2026-12-27 오전 제출 완료.",
-      "status": "open"
+      "status": "closed"
     },
     {
       "id": "fira-content-satisfaction-2026",
@@ -2828,7 +2828,7 @@
       "source": "구글폼 직접 확인",
       "verified_at": "2026-12-27T08:50:00+09:00",
       "notes": "2026-12-27 오전 제출 완료. 콘텐츠를 접해본 적 없다고 답하면 뒤 문항이 생략됩니다.",
-      "status": "open"
+      "status": "closed"
     },
     {
       "id": "snfs-disability-crossword-2026",
@@ -2862,7 +2862,7 @@
       "source": "기관 공지·구글폼 직접 확인",
       "verified_at": "2026-12-27T08:50:00+09:00",
       "notes": "2026-12-27 오전 제출 완료(정답자 선착순 200명).",
-      "status": "open"
+      "status": "closed"
     },
     {
       "id": "bjfez-treasure-event-2026",
@@ -2896,7 +2896,7 @@
       "source": "BJFEZ 공지·네이버폼 직접 확인",
       "verified_at": "2026-12-27T08:50:00+09:00",
       "notes": "2026-12-27 오전 제출 완료.",
-      "status": "open"
+      "status": "closed"
     },
     {
       "id": "seoul-suicide-prevention-vote-2026",
@@ -2966,6 +2966,40 @@
       "verified_at": "2026-12-27T08:50:00+09:00",
       "notes": "2026-12-27 오전 제출 완료.",
       "status": "open"
+    },
+    {
+      "id": "mmca-exhibition-awards-2026",
+      "title": "2026 나만의 전시 어워즈",
+      "organizer": "국립현대미술관",
+      "type": "vote",
+      "type_label": "투표",
+      "status": "open",
+      "deadline": "2027-01-10T23:59:59+09:00",
+      "deadline_note": "이벤트 기간 2026.12.15 ~ 2027.1.10 (마감 시각 표기 없음)",
+      "announcement_date": "2027-01-13",
+      "announcement_note": "당첨자 발표 2027.1.13 개별 연락",
+      "prize": "다이소 모바일 금액권 3천원권 · 100명",
+      "winners": 100,
+      "eligibility": "누구나 (중복 참여 지양)",
+      "how_to": "공식 뉴스레터 이벤트 페이지에서 응모하기 버튼을 눌러 시상 부문별 전시를 골라 답변 제출",
+      "answer": null,
+      "personal_info": [
+        "이름",
+        "휴대전화번호"
+      ],
+      "marketing_consent": "unknown",
+      "sns_required": false,
+      "login_required": false,
+      "photo_required": false,
+      "safety": "safe",
+      "safety_note": "입력한 개인정보는 당첨·경품 발송 외 다른 용도로 사용하지 않고 일정 기간 후 폐기한다고 공지돼 있습니다. 응모 폼 개인정보 항목은 공지 기준입니다.",
+      "apply_url": null,
+      "apply_note": "응모하기 버튼이 네이버폼으로 연결됩니다(직접 URL 미확인).",
+      "notice_url": "https://www.mmca.go.kr/artResearch/newsLetterInfo.do?nlId=202612110001503",
+      "notice_note": "국립현대미술관 뉴스레터 뮤클리 이벤트 페이지입니다.",
+      "source": "국립현대미술관 공식 페이지 직접 확인",
+      "verified_at": "2026-12-28T08:00:00+09:00",
+      "notes": "2026년 MMCA 전시 후보작 중 부문별로 선정합니다."
     }
   ]
 }

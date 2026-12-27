@@ -3,9 +3,9 @@
     "name": "남양주 생활",
     "tagline": "남양주 공연·행사·맛집을 날짜와 출처로 정리한 목록",
     "description": "남양주시 공연·전시·축제 일정과 새로 생긴 맛집·카페를 공식 공지와 인허가 공공데이터로 확인해 정리했습니다.",
-    "generated_at": "2026-12-27T07:55:00+09:00",
-    "data_verified_at": "2026-12-27T07:55:00+09:00",
-    "item_count": 20,
+    "generated_at": "2026-12-28T08:00:00+09:00",
+    "data_verified_at": "2026-12-28T08:00:00+09:00",
+    "item_count": 21,
     "license": "각 항목 정보는 주최 기관·공식 페이지와 지자체 인허가 공공데이터를 근거로 정리했습니다. 원문 조건이 우선합니다.",
     "disclaimer": "일정·가격·영업 여부는 주최·매장 사정으로 바뀔 수 있습니다. 방문·예매 전 원문에서 최종 확인하세요."
   },
@@ -30,27 +30,6 @@
         "정원",
         "축제",
         "무료"
-      ]
-    },
-    {
-      "id": "nnr-exhibition-2026-12",
-      "type": "event",
-      "title": "대화가 시작되는 전시_말 걸어도 될까요?展",
-      "start": "2026-12-14",
-      "end": "2026-12-27",
-      "venue": "더나르떼",
-      "address": "경기도 남양주시 조안면 북한강로 881",
-      "price": "무료",
-      "free": true,
-      "organizer": "시각예술단체 엔엔알(nnr)",
-      "summary": "경기도 거주 시각예술작가들이 회화·판화·일러스트·설치·도자·사진·영상 등으로 지역의 풍경을 탐색하는 전시. 관람 10:00~17:30, 12/25 휴관.",
-      "source_url": "https://www.nyjcf.or.kr/www/19?date=20261201&show=all&action=read&action-value=436",
-      "apply_url": null,
-      "verified_at": "2026-12-19T17:30:00+09:00",
-      "tags": [
-        "전시",
-        "무료",
-        "조안면"
       ]
     },
     {
@@ -462,6 +441,51 @@
       "tags": [
         "다산동",
         "한식",
+        "신규 오픈"
+      ]
+    },
+    {
+      "id": "sagyeon-kkwabaegi-dasan",
+      "type": "restaurant",
+      "title": "사계on꽈배기",
+      "area": "다산동",
+      "cuisine": "꽈배기·베이커리",
+      "address": "경기도 남양주시 다산순환로 310, 다산 반도유보라 메이플타운 1층 116호",
+      "venue": null,
+      "price": null,
+      "free": false,
+      "organizer": null,
+      "opened_note": "2026-12-17 개업 (인허가 공공데이터 기반)",
+      "summary": "다산 반도유보라 메이플타운 상가에 새로 문을 연 꽈배기 가게입니다. 영업시간·메뉴는 방문 전 확인하세요.",
+      "source_url": "https://salesguide.co.kr/지역/경기-남양주시/다산동/음식점/",
+      "apply_url": null,
+      "checked_at": "2026-12-28",
+      "verified_at": "2026-12-28T08:00:00+09:00",
+      "tags": [
+        "다산동",
+        "꽈배기",
+        "신규 오픈"
+      ]
+    },
+    {
+      "id": "oren-dasan",
+      "type": "restaurant",
+      "title": "오렌",
+      "area": "다산동",
+      "cuisine": "음식점",
+      "address": "경기도 남양주시 다산지금로 202, 현대 테라타워 DIMC 알01-0023호",
+      "venue": null,
+      "price": null,
+      "free": false,
+      "organizer": null,
+      "opened_note": "2026-12-17 개업 (인허가 공공데이터 기반)",
+      "summary": "현대 테라타워 DIMC에 새로 문을 연 음식점입니다. 업종 세부·영업시간은 방문 전 확인하세요.",
+      "source_url": "https://salesguide.co.kr/지역/경기-남양주시/다산동/음식점/",
+      "apply_url": null,
+      "checked_at": "2026-12-28",
+      "verified_at": "2026-12-28T08:00:00+09:00",
+      "tags": [
+        "다산동",
         "신규 오픈"
       ]
     }
